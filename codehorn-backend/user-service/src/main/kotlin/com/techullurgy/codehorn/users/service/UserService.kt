@@ -21,6 +21,20 @@ class UserService(
         return user.toProfileDto()
     }
 
+    /** Creates the profile of a new user, or returns the existing one. */
+    suspend fun ensureProfile(request: EnsureUserRequest): UserProfileDto {
+        userRepository.findByUserId(request.userId)?.let { return it.toProfileDto() }
+        val created = User(
+            userId = request.userId,
+            username = request.username,
+            email = request.email,
+            fullName = request.fullName ?: request.username,
+            avatarUrl = "",
+            bio = ""
+        )
+        return userRepository.save(created).toProfileDto()
+    }
+
     suspend fun getUserDashboard(userId: String): UserDashboardDto? {
         val user = userRepository.findByUserId(userId) ?: return null
         return user.toDashboardDto()
@@ -52,7 +66,10 @@ class UserService(
     }
 
     suspend fun recordActivity(userId: String, request: RecordActivityRequest): UserDashboardDto? {
-        val user = userRepository.findByUserId(userId) ?: return null
+        // The profile is normally created at registration; if that call was missed, do not lose the activity.
+        val user = userRepository.findByUserId(userId) ?: userRepository.save(
+            User(userId, "user-${userId.take(8)}", "$userId@unknown.invalid", "user-${userId.take(8)}", "", "")
+        )
         val today = LocalDate.now().toString()
         val yesterday = LocalDate.now().minusDays(1).toString()
 

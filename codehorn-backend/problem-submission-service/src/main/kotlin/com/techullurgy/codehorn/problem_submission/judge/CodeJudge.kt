@@ -1,6 +1,7 @@
 package com.techullurgy.codehorn.problem_submission.judge
 
 import com.techullurgy.codehorn.common.models.Language
+import com.techullurgy.codehorn.common.responses.LanguageExecutionResponse
 import com.techullurgy.codehorn.problem_submission.config.SubmissionProperties
 import com.techullurgy.codehorn.problem_submission.domain.CaseResult
 import com.techullurgy.codehorn.problem_submission.domain.CaseVerdict
@@ -12,7 +13,7 @@ data class JudgeRequest(val executionId: String, val problemSlug: String, val la
 
 sealed interface JudgeOutcome {
     data class CompilationError(val message: String) : JudgeOutcome
-    data class Executed(val cases: List<CaseResult>) : JudgeOutcome
+    data class Executed(val cases: List<CaseResult>, val elapsedMillis: Long = 0) : JudgeOutcome
 }
 
 /** Runs the user's code against ALL testcases of a problem. */
@@ -45,14 +46,18 @@ class HttpCodeJudge(
                 )
             )
             .retrieve()
-            .body(Map::class.java)
+            .body(LanguageExecutionResponse::class.java)
             ?: error("code-execution-service returned an empty body")
 
-        (response["compilationError"] as? String)?.let { return JudgeOutcome.CompilationError(it) }
-        val cases = (response["testcases"] as? List<*>).orEmpty().map {
-            val case = it as Map<*, *>
-            CaseResult(case["testcaseId"].toString(), CaseVerdict.valueOf(case["verdict"].toString()))
-        }
-        return JudgeOutcome.Executed(cases)
+        response.compilationError?.let { return JudgeOutcome.CompilationError(it) }
+        return JudgeOutcome.Executed(
+            response.testcases.map {
+                CaseResult(
+                    it.testcaseId, CaseVerdict.valueOf(it.verdict.name), it.input, it.expected, it.actual,
+                    it.stdout, it.error ?: it.stderr.takeIf { e -> e.isNotBlank() }
+                )
+            },
+            response.elapsedMillis
+        )
     }
 }

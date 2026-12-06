@@ -57,15 +57,15 @@ class ContestController(
 
     /**
      * Live leaderboard (Server-Sent Events). Events: `leaderboard` ({leaderboard, me}) and `stats`.
-     * Browsers' EventSource cannot set headers, so the user id may also come as `?userId=`.
+     * The user comes from `X-User-Id`, which the gateway sets from the token (for EventSource, which cannot send
+     * headers, the gateway also accepts `?access_token=`). A user id given in the URL is NOT trusted.
      * Connecting as a registered user counts that user as attending.
      */
     @GetMapping("/{id}/leaderboard/stream", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     fun stream(
-        @RequestHeader("X-User-Id", required = false) userIdHeader: String?,
-        @RequestParam(name = "userId", required = false) userIdParam: String?,
+        @RequestHeader("X-User-Id", required = false) userId: String?,
         @PathVariable id: String
-    ): SseEmitter = leaderboard.stream(id, (userIdHeader ?: userIdParam)?.trim()?.takeIf { it.isNotEmpty() })
+    ): SseEmitter = leaderboard.stream(id, userId?.trim()?.takeIf { it.isNotEmpty() })
 }
 
 /** Admin APIs. Authorization is auth-service's job: it must only let admins through the `/admin` prefix. */

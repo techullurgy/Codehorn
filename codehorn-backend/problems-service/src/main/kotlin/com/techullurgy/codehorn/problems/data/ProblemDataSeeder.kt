@@ -3,6 +3,7 @@ package com.techullurgy.codehorn.problems.data
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
 
+@org.springframework.context.annotation.Profile("mongo")
 @Component
 class ProblemDataSeeder(
     private val mongoRepo: SpringDataMongoProblemRepository,

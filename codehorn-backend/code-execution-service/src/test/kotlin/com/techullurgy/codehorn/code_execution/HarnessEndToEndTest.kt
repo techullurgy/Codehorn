@@ -1,6 +1,10 @@
 package com.techullurgy.codehorn.code_execution
 
+import com.techullurgy.codehorn.code_execution.controllers.FailedTestCase
+import com.techullurgy.codehorn.code_execution.controllers.RunResults
 import com.techullurgy.codehorn.code_execution.services.CodeExecutionService
+import com.techullurgy.codehorn.code_execution.web.ExecutionException
+import kotlin.test.assertFailsWith
 import com.techullurgy.codehorn.code_execution.services.clients.LanguageRunner
 import com.techullurgy.codehorn.code_execution.services.clients.ProblemsSource
 import com.techullurgy.codehorn.common.code.execution.parsers.CodehornTestcaseParserStrategy
@@ -131,6 +135,52 @@ class HarnessEndToEndTest {
             assertTrue(result.testcases.isNotEmpty() && result.testcases.all { it.verdict == TestcaseVerdict.WRONG_ANSWER },
                 "$language: ${result.testcases.map { it.verdict to it.stdout }}")
         }
+    }
+
+    @Test
+    fun `custom testcases run with the reference solution as the oracle`() {
+        assumeTrue(toolsPresent(), "needs python3, node, javac and g++")
+        val custom = "[3,2,4]\n6\n---\n[1,5,9,14]\n23\n"
+        for (language in languages) {
+            val result = CodeExecutionService(source, LocalRunner())
+                .executeForCustomTestcases("two-sum", language, referenceAsUserCode(language, "two-sum"), null, custom)
+            assertEquals(listOf("custom-1", "custom-2"), result.testcases.map { it.testcaseId }, "$language")
+            assertTrue(result.testcases.all { it.verdict == TestcaseVerdict.ACCEPTED }, "$language: ${result.testcases}")
+            assertEquals("[3,2,4]\n6", result.testcases[0].input)
+        }
+    }
+
+    @Test
+    fun `bad custom testcases are refused with a clear message`() {
+        val service = CodeExecutionService(source, LocalRunner())
+        fun fail(custom: String) = assertFailsWith<ExecutionException> {
+            service.executeForCustomTestcases("two-sum", Language.PYTHON, "x", null, custom)
+        }
+        assertTrue(fail("[1,2]").message!!.contains("needs 2 lines (nums, target)"))
+        assertEquals("INVALID_TESTCASE", fail("[1,2\n3").code)
+        assertEquals("INVALID_TESTCASE", fail("[1,2]\n\"three\"").code)
+        assertEquals("TOO_MANY_TESTCASES", fail((1..21).joinToString("\n---\n") { "[1,2]\n3" }).code)
+    }
+
+    @Test
+    fun `run results look the way the frontend expects`() {
+        fun outcome(id: String, v: TestcaseVerdict, expected: String = "", actual: String = "", error: String? = null) =
+            TestcaseOutcome(id, v, expected, actual, stdout = "out-$id", input = "in-$id", error = error)
+        val ok = RunResults.from(LanguageExecutionResponse(testcases = listOf(outcome("1", TestcaseVerdict.ACCEPTED)), elapsedMillis = 42))
+        assertEquals("Accepted", ok.status); assertEquals(1, ok.passedCount); assertEquals(42, ok.runtime)
+
+        val wa = RunResults.from(LanguageExecutionResponse(testcases = listOf(
+            outcome("1", TestcaseVerdict.ACCEPTED), outcome("2", TestcaseVerdict.WRONG_ANSWER, "[0,1]", "[1,1]"))))
+        assertEquals("Wrong Answer", wa.status)
+        assertEquals(1, wa.passedCount); assertEquals(2, wa.totalCount)
+        assertEquals(FailedTestCase("in-2", "[0,1]", "[1,1]", "out-2"), wa.failedTestCase)
+
+        val re = RunResults.from(LanguageExecutionResponse(testcases = listOf(outcome("1", TestcaseVerdict.RUNTIME_ERROR, error = "ZeroDivisionError"))))
+        assertEquals("Runtime Error", re.status); assertEquals("ZeroDivisionError", re.errorMessage)
+
+        val ce = RunResults.from(LanguageExecutionResponse(compilationError = "syntax error"))
+        assertEquals("Runtime Error", ce.status); assertEquals("syntax error", ce.errorMessage)
+        assertEquals("Time Limit Exceeded", RunResults.from(LanguageExecutionResponse(testcases = listOf(outcome("1", TestcaseVerdict.TIME_LIMIT_EXCEEDED)))).status)
     }
 
     @Test

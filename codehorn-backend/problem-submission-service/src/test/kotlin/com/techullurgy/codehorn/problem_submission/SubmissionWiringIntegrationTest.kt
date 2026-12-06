@@ -75,6 +75,8 @@ class SubmissionWiringIntegrationTest {
     @TestConfiguration
     class TestBeans {
         @Bean @Primary fun judge(): CodeJudge = ScriptedJudge()
+        @Bean @Primary fun catalog(): com.techullurgy.codehorn.problem_submission.catalog.ProblemCatalog = FakeCatalog()
+        @Bean @Primary fun activity(): com.techullurgy.codehorn.problem_submission.reporting.UserActivityReporter = FakeActivity()
         /** Judge on the calling thread so results are ready when the POST returns. */
         @Bean("submissionExecutor") fun directExecutor(): Executor = Executor { it.run() }
         @Bean @Primary fun sharedClock(): Clock = SharedClock

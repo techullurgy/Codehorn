@@ -77,3 +77,10 @@ data class RecordActivityRequest(
     val runtime: Int,
     val memory: Double
 )
+
+data class EnsureUserRequest(
+    val userId: String,
+    val username: String,
+    val email: String,
+    val fullName: String? = null
+)

@@ -1,6 +1,8 @@
 package com.techullurgy.codehorn.problems.dto
 
 import com.techullurgy.codehorn.common.models.Difficulty
+import com.techullurgy.codehorn.problems.domain.model.Problem
+import com.techullurgy.codehorn.problems.domain.model.ProblemExecution
 import com.techullurgy.codehorn.problems.domain.model.ProblemExample
 import com.techullurgy.codehorn.problems.domain.model.TestCase
 
@@ -19,7 +21,9 @@ data class CreateProblemRequest(
     val starterCode: Map<String, String> = emptyMap(),
     val templates: Map<String, String> = emptyMap(),
     val solutions: Map<String, String> = emptyMap(),
-    val testcases: List<TestCase> = emptyList()
+    val testcases: List<TestCase> = emptyList(),
+    /** Drivers + reference solutions. Without them the problem is listed but cannot be judged. */
+    val execution: ProblemExecution? = null
 )
 
 data class UpdateProblemRequest(
@@ -36,7 +40,8 @@ data class UpdateProblemRequest(
     val starterCode: Map<String, String>? = null,
     val templates: Map<String, String>? = null,
     val solutions: Map<String, String>? = null,
-    val testcases: List<TestCase>? = null
+    val testcases: List<TestCase>? = null,
+    val execution: ProblemExecution? = null
 )
 
 data class ProblemSummaryDto(
@@ -47,3 +52,31 @@ data class ProblemSummaryDto(
     val category: String,
     val acceptanceRate: Double
 )
+
+/**
+ * What the public sees of a problem: no reference solutions, no judge drivers, no driver templates and only the sample
+ * testcases (hidden testcases stay hidden). Same shape as the frontend's `Problem`.
+ */
+data class PublicProblemDto(
+    val id: String,
+    val title: String,
+    val slug: String,
+    val difficulty: Difficulty,
+    val category: String,
+    val acceptanceRate: Double,
+    val description: String,
+    val examples: List<ProblemExample>,
+    val constraints: List<String>,
+    val hints: List<String>,
+    val editorial: String,
+    val solutionApproaches: List<String>,
+    val starterCode: Map<String, String>,
+    val testcases: List<TestCase>
+) {
+    companion object {
+        fun from(p: Problem) = PublicProblemDto(
+            p.id, p.title, p.slug, p.difficulty, p.category, p.acceptanceRate, p.description, p.examples, p.constraints,
+            p.hints, p.editorial, p.solutionApproaches, p.starterCode, p.testcases.filter { it.isSample }
+        )
+    }
+}

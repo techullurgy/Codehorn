@@ -58,9 +58,10 @@ class ContestHttpIntegrationTest {
     private fun asUser(id: String) = arrayOf("X-User-Id", id)
 
     /** Minimal SSE client: collects (eventName, data) pairs on a queue. */
-    private fun openStream(path: String): LinkedBlockingQueue<Pair<String, JsonNode>> {
+    private fun openStream(path: String, userId: String? = null): LinkedBlockingQueue<Pair<String, JsonNode>> {
         val queue = LinkedBlockingQueue<Pair<String, JsonNode>>()
-        val request = HttpRequest.newBuilder(url(path)).header("Accept", "text/event-stream").GET().build()
+        val request = HttpRequest.newBuilder(url(path)).header("Accept", "text/event-stream")
+            .apply { if (userId != null) header("X-User-Id", userId) }.GET().build()
         val response = http.sendAsync(request, HttpResponse.BodyHandlers.ofLines()).get(10, TimeUnit.SECONDS)
         assertEquals(200, response.statusCode())
         val lines = response.body()
@@ -135,7 +136,7 @@ class ContestHttpIntegrationTest {
         assertTrue(live["problems"].all { it["fromContest"].asBoolean() && it["contestId"].asString() == id })
 
         // 5) alice watches the live leaderboard; she now counts as attending
-        val aliceStream = openStream("/contests/$id/leaderboard/stream?userId=alice")
+        val aliceStream = openStream("/contests/$id/leaderboard/stream", "alice")
         val first = aliceStream.next("leaderboard")
         assertEquals(0, first["leaderboard"]["entries"].size())
         aliceStream.next("stats") { it["attendingCount"].asInt() == 1 }
@@ -160,7 +161,7 @@ class ContestHttpIntegrationTest {
         assertEquals("alice", update["me"]["userId"].asString())
 
         // a second viewer who is not in the leaderboard gets no personal row, and bob's submission re-ranks
-        val bobStream = openStream("/contests/$id/leaderboard/stream?userId=bob")
+        val bobStream = openStream("/contests/$id/leaderboard/stream", "bob")
         bobStream.next("stats") { it["attendingCount"].asInt() == 2 }
         clock.advance(Duration.ofMinutes(1))
         call("POST", "/internal/contests/$id/submissions", """{"userId":"bob","problemSlug":"a","accepted":true}""")

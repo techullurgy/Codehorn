@@ -1,7 +1,10 @@
 package com.techullurgy.codehorn.users
 
 import com.techullurgy.codehorn.common.models.Difficulty
+import com.techullurgy.codehorn.users.controllers.InternalUserController
 import com.techullurgy.codehorn.users.controllers.UserController
+import com.techullurgy.codehorn.users.dto.EnsureUserRequest
+import org.springframework.web.server.ResponseStatusException
 import com.techullurgy.codehorn.users.data.InMemoryUserRepository
 import com.techullurgy.codehorn.users.dto.RecordActivityRequest
 import com.techullurgy.codehorn.users.dto.UpdateUserProfileRequest
@@ -16,12 +19,14 @@ class UserControllerTest {
 
     private lateinit var userService: UserService
     private lateinit var controller: UserController
+    private lateinit var internal: InternalUserController
 
     @BeforeEach
     fun setUp() {
         val repository = InMemoryUserRepository()
         userService = UserService(repository)
         controller = UserController(userService)
+        internal = InternalUserController(userService)
     }
 
     @Test
@@ -53,7 +58,7 @@ class UserControllerTest {
             fullName = "Alex Updated",
             bio = "Updated Bio Text"
         )
-        val response = controller.updateProfile("user-1", updateRequest)
+        val response = controller.updateProfile("user-1", "user-1", updateRequest)
         assertEquals(HttpStatus.OK, response.statusCode)
 
         val updatedProfile = response.body
@@ -74,7 +79,7 @@ class UserControllerTest {
             memory = 8.5
         )
 
-        val response = controller.recordActivity("user-1", activityRequest)
+        val response = internal.recordActivity("user-1", activityRequest)
         assertEquals(HttpStatus.CREATED, response.statusCode)
 
         val updatedDashboard = response.body
@@ -82,5 +87,26 @@ class UserControllerTest {
         assertEquals(29, updatedDashboard?.problemStats?.totalSolved)
         assertEquals(4, updatedDashboard?.problemStats?.hardSolved)
         assertTrue(updatedDashboard?.solvedProblemIds?.contains("99") == true)
+    }
+
+    @Test
+    fun `only the owner edits a profile`() = runBlocking {
+        val update = UpdateUserProfileRequest(bio = "hacked")
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException::class.java) {
+            runBlocking { controller.updateProfile(null, "user-1", update) }
+        }.statusCode)
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException::class.java) {
+            runBlocking { controller.updateProfile("someone-else", "user-1", update) }
+        }.statusCode)
+    }
+
+    @Test
+    fun `a registered user gets a profile once`() = runBlocking {
+        val request = EnsureUserRequest("u-new", "newbie", "newbie@codehorn.dev")
+        internal.ensureProfile(request)
+        internal.ensureProfile(request)
+        val profile = controller.getUserProfile("u-new").body
+        assertEquals("newbie", profile?.username)
+        assertEquals(0, controller.getUserDashboard("u-new").body?.problemStats?.totalSolved)
     }
 }

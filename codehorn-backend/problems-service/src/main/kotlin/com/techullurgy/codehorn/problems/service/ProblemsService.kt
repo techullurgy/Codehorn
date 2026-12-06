@@ -117,7 +117,8 @@ class ProblemsService(
             starterCode = request.starterCode,
             templates = request.templates,
             solutions = request.solutions,
-            testcases = request.testcases
+            testcases = request.testcases,
+            execution = request.execution
         )
 
         return problemRepository.save(problem)
@@ -138,6 +139,7 @@ class ProblemsService(
             editorial = request.editorial ?: existing.editorial,
             solutionApproaches = request.solutionApproaches ?: existing.solutionApproaches,
             starterCode = request.starterCode ?: existing.starterCode,
+            execution = request.execution ?: existing.execution,
             templates = request.templates ?: existing.templates,
             solutions = request.solutions ?: existing.solutions,
             testcases = request.testcases ?: existing.testcases

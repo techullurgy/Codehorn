@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.asFlow
 import org.springframework.context.annotation.Primary
 import org.springframework.stereotype.Repository
 
+@org.springframework.context.annotation.Profile("mongo")
 @Repository
 @Primary
 class MongoUserRepositoryImpl(

@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: c-execution-service
+
+server:
+  port: 8091
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

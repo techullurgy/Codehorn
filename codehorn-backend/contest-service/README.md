@@ -14,7 +14,7 @@ Problems are hidden (`problems: []`, only `problemCount`) until the contest is l
    (registered users with an open leaderboard stream = attending live).
 5. **Live leaderboard** – `GET /contests/{id}/leaderboard` (snapshot) and
    `GET /contests/{id}/leaderboard/stream` (Server-Sent Events: `leaderboard` `{leaderboard, me}` and `stats`).
-   Browsers' `EventSource` cannot set headers, so pass `?userId=`.
+   The user comes from `X-User-Id` (set by the gateway from the token; for `EventSource`, which cannot send headers, the gateway accepts `?access_token=`). A user id in the URL is not trusted.
 
 Status lifecycle: `REGISTRATION_OPEN → REGISTRATION_CLOSED → LIVE → ENDED` (or `CANCELLED` via `DELETE /admin/contests/{id}` before the start).
 Admins can read a contest including its problems before it is live with `GET /admin/contests/{id}`.

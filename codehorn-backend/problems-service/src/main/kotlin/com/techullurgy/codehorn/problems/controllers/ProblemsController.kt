@@ -4,6 +4,7 @@ import com.techullurgy.codehorn.common.models.Difficulty
 import com.techullurgy.codehorn.problems.domain.model.Problem
 import com.techullurgy.codehorn.problems.domain.model.TestCase
 import com.techullurgy.codehorn.problems.dto.CreateProblemRequest
+import com.techullurgy.codehorn.problems.dto.PublicProblemDto
 import com.techullurgy.codehorn.problems.dto.UpdateProblemRequest
 import com.techullurgy.codehorn.problems.service.ProblemsService
 import org.springframework.http.HttpStatus
@@ -21,15 +22,15 @@ class ProblemsController(
         @RequestParam(required = false) difficulty: Difficulty?,
         @RequestParam(required = false) category: String?,
         @RequestParam(required = false) search: String?
-    ): List<Problem> {
-        return problemsService.getAllProblems(difficulty, category, search)
+    ): List<PublicProblemDto> {
+        return problemsService.getAllProblems(difficulty, category, search).map(PublicProblemDto::from)
     }
 
     @GetMapping("/{slug}", "/api/problems/{slug}", "/problems/{slug}")
-    fun getProblemBySlug(@PathVariable slug: String): ResponseEntity<Problem> {
+    fun getProblemBySlug(@PathVariable slug: String): ResponseEntity<PublicProblemDto> {
         val problem = problemsService.getProblemBySlug(slug)
             ?: return ResponseEntity.notFound().build()
-        return ResponseEntity.ok(problem)
+        return ResponseEntity.ok(PublicProblemDto.from(problem))
     }
 
     @GetMapping("/{slug}/testcases", "/api/problems/{slug}/testcases", "/problems/{slug}/testcases")

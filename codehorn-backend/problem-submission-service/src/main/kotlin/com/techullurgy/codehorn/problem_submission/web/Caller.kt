@@ -5,6 +5,8 @@ package com.techullurgy.codehorn.problem_submission.web
  * only reads the user id the gateway forwards in `X-User-Id`.
  */
 data class Caller(val userId: String?) {
+    val isAnonymous: Boolean get() = userId == null
+
     fun requireUser(): String = userId?.takeIf { it.isNotBlank() }
         ?: throw UnauthorizedException("X-User-Id header is required")
 

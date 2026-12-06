@@ -12,6 +12,8 @@ data class TestcaseOutcome(
     val actual: String = "",
     val stdout: String = "",
     val stderr: String = "",
+    /** The input of the testcase, one value per line. Filled in by code-execution-service. */
+    val input: String = "",
     /** The error output for RUNTIME_ERROR. */
     val error: String? = null
 )
@@ -24,7 +26,9 @@ data class TestcaseOutcome(
  */
 data class LanguageExecutionResponse(
     val compilationError: String? = null,
-    val testcases: List<TestcaseOutcome> = emptyList()
+    val testcases: List<TestcaseOutcome> = emptyList(),
+    /** Wall time of the whole run in milliseconds (compile + containers). Filled in by code-execution-service. */
+    val elapsedMillis: Long = 0
 )
 
 fun Set<ExecutionResult>.toLanguageResponse(): LanguageExecutionResponse {

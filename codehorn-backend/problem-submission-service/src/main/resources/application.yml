@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: problem-submission-service
+  jackson:
+    mapper:
+      # the frontend says "javascript", the enum says JAVASCRIPT
+      accept-case-insensitive-enums: true
+
+server:
+  port: 8084
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

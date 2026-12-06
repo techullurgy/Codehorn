@@ -1,5 +1,7 @@
 package com.techullurgy.codehorn.problem_submission.service
 
+import com.techullurgy.codehorn.problem_submission.catalog.ProblemCatalog
+import com.techullurgy.codehorn.problem_submission.classify.Classification
 import com.techullurgy.codehorn.problem_submission.classify.SubmissionClassifier
 import com.techullurgy.codehorn.problem_submission.config.SubmissionProperties
 import com.techullurgy.codehorn.problem_submission.data.SubmissionRepository
@@ -10,6 +12,7 @@ import com.techullurgy.codehorn.problem_submission.judge.CodeJudge
 import com.techullurgy.codehorn.problem_submission.judge.JudgeOutcome
 import com.techullurgy.codehorn.problem_submission.judge.JudgeRequest
 import com.techullurgy.codehorn.problem_submission.reporting.SubmissionReporter
+import com.techullurgy.codehorn.problem_submission.reporting.UserActivityReporter
 import com.techullurgy.codehorn.problem_submission.web.*
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
@@ -33,14 +36,22 @@ class SubmissionService(
     private val classifier: SubmissionClassifier,
     private val judge: CodeJudge,
     private val reporter: SubmissionReporter,
+    private val catalog: ProblemCatalog,
+    private val activity: UserActivityReporter,
     private val props: SubmissionProperties,
     private val clock: Clock,
     @Qualifier("submissionExecutor") private val executor: Executor
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun submit(caller: Caller, request: CreateSubmissionRequest): SubmissionDto {
-        val userId = caller.requireUser()
+    /** Queues the submission and returns right away. */
+    fun submit(caller: Caller, request: CreateSubmissionRequest): SubmissionDto = SubmissionDto.from(enqueue(caller, request))
+
+    /**
+     * Anonymous callers (no login) can run normal practice submissions: they are judged and answered, nothing is
+     * counted anywhere. Contest and daily challenge solves belong to a user, so those need a login.
+     */
+    fun enqueue(caller: Caller, request: CreateSubmissionRequest): Submission {
         if (request.problemSlug.isBlank()) throw BadRequestException("INVALID_PROBLEM", "problemSlug must not be blank")
         if (request.code.isBlank()) throw BadRequestException("EMPTY_CODE", "code must not be blank")
         if (request.code.length > props.maxCodeLength) {
@@ -48,8 +59,20 @@ class SubmissionService(
         }
 
         val problemSlug = request.problemSlug.trim()
-        // Decide first: a submission that is not allowed (contest not live, not registered...) is refused before any judging.
-        val classification = classifier.classify(userId, problemSlug, request.contestId?.trim()?.takeIf { it.isNotEmpty() })
+        val contestId = request.contestId?.trim()?.takeIf { it.isNotEmpty() }
+        if (catalog.find(problemSlug) == null) throw NotFoundException("PROBLEM_NOT_FOUND", "Problem $problemSlug not found")
+
+        val userId: String
+        val classification: Classification
+        if (caller.isAnonymous) {
+            if (contestId != null) throw UnauthorizedException("Login is required to submit in a contest")
+            userId = ANONYMOUS
+            classification = Classification(SubmissionKind.NORMAL)
+        } else {
+            userId = caller.requireUser()
+            // Decide first: a submission that is not allowed (contest not live, not registered...) is refused before any judging.
+            classification = classifier.classify(userId, problemSlug, contestId)
+        }
 
         val submission = repository.save(
             Submission(
@@ -64,14 +87,27 @@ class SubmissionService(
             )
         )
         executor.execute { process(submission.id) }
-        return SubmissionDto.from(submission)
+        return submission
     }
 
+    /** Waits until the submission is judged. Null if it is still not after [timeoutMillis]. */
+    fun awaitJudged(id: String, timeoutMillis: Long): Submission? {
+        val deadline = System.nanoTime() + timeoutMillis * 1_000_000
+        while (true) {
+            val current = repository.findById(id)
+            if (current != null && current.status == SubmissionStatus.JUDGED) return current
+            if (System.nanoTime() >= deadline) return null
+            Thread.sleep(50)
+        }
+    }
+
+    fun problem(slug: String) = try { catalog.find(slug) } catch (_: Exception) { null }
+
     fun get(caller: Caller, id: String): SubmissionDto {
-        val userId = caller.requireUser()
         val submission = repository.findById(id) ?: throw NotFoundException("SUBMISSION_NOT_FOUND", "Submission $id not found")
-        // Someone else's code is private; answer like it does not exist.
-        if (submission.userId != userId) {
+        // Someone else's code is private; answer like it does not exist. An anonymous submission is only reachable
+        // by its (unguessable) id.
+        if (submission.userId != ANONYMOUS && submission.userId != caller.requireUser()) {
             throw NotFoundException("SUBMISSION_NOT_FOUND", "Submission $id not found")
         }
         return SubmissionDto.from(submission)
@@ -90,13 +126,14 @@ class SubmissionService(
             applyJudgement(current)
         } catch (e: Exception) {
             log.error("Judging submission {} failed", id, e)
-            current.copy(verdict = Verdict.INTERNAL_ERROR)
+            current.copy(verdict = Verdict.INTERNAL_ERROR, internalError = e.message ?: e.javaClass.simpleName)
         }.copy(status = SubmissionStatus.JUDGED, judgedAt = clock.instant())
 
         // Persist the verdict first so users see it even while reporting is still retrying.
         var saved = repository.save(judged)
 
         saved = repository.save(saved.copy(report = report(saved)))
+        recordActivity(saved)
         log.info("Submission {} ({}) judged: {} (report={})", id, saved.kind, saved.verdict, saved.report.status)
     }
 
@@ -105,8 +142,20 @@ class SubmissionService(
             is JudgeOutcome.CompilationError ->
                 s.copy(verdict = Verdict.COMPILE_ERROR, compilationError = outcome.message)
             is JudgeOutcome.Executed ->
-                s.copy(verdict = overallVerdict(outcome.cases), cases = outcome.cases)
+                overallVerdict(outcome.cases).let { v ->
+                    s.copy(
+                        verdict = v, cases = outcome.cases, elapsedMillis = outcome.elapsedMillis,
+                        internalError = "A testcase was not executed".takeIf { v == Verdict.INTERNAL_ERROR }
+                    )
+                }
         }
+
+    /** A logged-in user's judged submission also feeds their profile. Our own failures do not count. */
+    private fun recordActivity(s: Submission) {
+        if (s.userId == ANONYMOUS || s.verdict == null || s.verdict == Verdict.INTERNAL_ERROR) return
+        val problem = problem(s.problemSlug) ?: return
+        activity.record(problem, s, statusOf(s.verdict))
+    }
 
     /** Routes the result by kind. */
     private fun report(s: Submission): Report = when (s.kind) {
@@ -131,6 +180,17 @@ class SubmissionService(
         } else Report.NOT_APPLICABLE
 
     companion object {
+        const val ANONYMOUS = "anonymous"
+
+        /** The wording the frontend uses. A compile error is shown as a runtime error with the compiler output. */
+        fun statusOf(v: Verdict): String = when (v) {
+            Verdict.ACCEPTED -> "Accepted"
+            Verdict.WRONG_ANSWER -> "Wrong Answer"
+            Verdict.TIME_LIMIT_EXCEEDED -> "Time Limit Exceeded"
+            Verdict.MEMORY_LIMIT_EXCEEDED -> "Memory Limit Exceeded"
+            Verdict.COMPILE_ERROR, Verdict.RUNTIME_ERROR, Verdict.INTERNAL_ERROR -> "Runtime Error"
+        }
+
         /**
          * First definite failure (lowest testcase id) decides. NOT_EXECUTED cases only matter when nothing definite
          * failed: then we could not judge properly, which is our fault.

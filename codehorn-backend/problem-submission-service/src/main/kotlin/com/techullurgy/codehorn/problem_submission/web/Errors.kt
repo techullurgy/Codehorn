@@ -13,7 +13,8 @@ class ConflictException(code: String, message: String) : SubmissionException(Htt
 class ServiceUnavailableException(code: String, message: String) : SubmissionException(HttpStatus.SERVICE_UNAVAILABLE, code, message)
 class UnauthorizedException(message: String) : SubmissionException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", message)
 
-data class ErrorResponse(val code: String, val message: String)
+/** `error` and `details` are what the frontend reads. */
+data class ErrorResponse(val code: String, val message: String, val error: String = message, val details: String = message, val id: String? = null)
 
 @RestControllerAdvice
 class SubmissionExceptionHandler {

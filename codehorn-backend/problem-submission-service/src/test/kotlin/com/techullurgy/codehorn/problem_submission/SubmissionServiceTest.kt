@@ -1,6 +1,10 @@
 package com.techullurgy.codehorn.problem_submission
 
 import com.techullurgy.codehorn.common.models.Language
+import com.techullurgy.codehorn.common.models.Difficulty
+import com.techullurgy.codehorn.problem_submission.catalog.ProblemCatalog
+import com.techullurgy.codehorn.problem_submission.catalog.ProblemInfo
+import com.techullurgy.codehorn.problem_submission.reporting.UserActivityReporter
 import com.techullurgy.codehorn.problem_submission.classify.Classification
 import com.techullurgy.codehorn.problem_submission.classify.HttpSubmissionClassifier
 import com.techullurgy.codehorn.problem_submission.classify.SubmissionClassifier
@@ -56,16 +60,32 @@ class FakeReporter : SubmissionReporter {
     fun nothingReported() = contestCalls.isEmpty() && dailyCalls.isEmpty()
 }
 
+class FakeCatalog : ProblemCatalog {
+    val unknown = mutableSetOf("no-such-problem")
+    var down = false
+    override fun find(slug: String): ProblemInfo? {
+        if (down) throw ServiceUnavailableException("PROBLEMS_UNAVAILABLE", "down")
+        return if (slug in unknown) null else ProblemInfo("1", slug, "Title of $slug", Difficulty.Easy)
+    }
+}
+
+class FakeActivity : UserActivityReporter {
+    val calls = mutableListOf<Pair<String, String>>()
+    override fun record(problem: ProblemInfo, submission: Submission, status: String) { calls += submission.userId to status }
+}
+
 private fun cases(vararg v: CaseVerdict) = JudgeOutcome.Executed(v.mapIndexed { i, c -> CaseResult("${i + 1}", c) })
 
 class SubmissionServiceTest {
     private val judge = FakeJudge { cases(CaseVerdict.ACCEPTED, CaseVerdict.ACCEPTED) }
     private val classifier = FakeClassifier()
     private val reporter = FakeReporter()
+    private val catalog = FakeCatalog()
+    private val activity = FakeActivity()
     private val repo = InMemorySubmissionRepository()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val queued = mutableListOf<Runnable>()
-    private val service = SubmissionService(repo, classifier, judge, reporter, SubmissionProperties(), clock, Executor { queued += it })
+    private val service = SubmissionService(repo, classifier, judge, reporter, catalog, activity, SubmissionProperties(), clock, Executor { queued += it })
 
     private val alice = Caller("alice")
     private fun req(slug: String = "two-sum", contestId: String? = null) =
@@ -206,7 +226,7 @@ class SubmissionServiceTest {
 
     @Test
     fun `validation and privacy`() {
-        assertThrows<UnauthorizedException> { service.submit(Caller.of(null), req()) }
+        assertThrows<UnauthorizedException> { service.listMine(Caller.of(null), null) }
         assertThrows<BadRequestException> { service.submit(alice, req(slug = " ")) }
         assertThrows<BadRequestException> { service.submit(alice, req().copy(code = " ")) }
         assertThrows<BadRequestException> { service.submit(alice, req().copy(code = "x".repeat(70_000))) }
@@ -243,5 +263,59 @@ class SubmissionServiceTest {
         assertThrows<ServiceUnavailableException> { c.classify("alice", "a", "c1") }
         // the daily challenge lookup degrades to NORMAL instead of blocking everyone
         assertEquals(SubmissionKind.NORMAL, c.classify("alice", "a", null).kind)
+    }
+
+    @Test
+    fun `anonymous practice submissions are judged, never classified, reported or recorded`() {
+        val dto = service.submit(Caller(null), req())
+        queued.removeFirst().run()
+        val done = service.get(Caller(null), dto.id)
+        assertEquals(SubmissionKind.NORMAL, done.kind)
+        assertEquals(Verdict.ACCEPTED, done.verdict)
+        assertTrue(classifier.calls.isEmpty() && reporter.nothingReported() && activity.calls.isEmpty())
+        // anyone holding the id can read an anonymous result; a user's own result stays private
+        assertEquals(done.id, service.get(Caller("bob"), dto.id).id)
+        val mine = service.submit(alice, req()).id
+        assertThrows<NotFoundException> { service.get(Caller("bob"), mine) }
+    }
+
+    @Test
+    fun `anonymous callers cannot submit into a contest`() {
+        assertThrows<UnauthorizedException> { service.submit(Caller(null), req(contestId = "c1")) }
+        assertTrue(queued.isEmpty())
+    }
+
+    @Test
+    fun `an unknown problem is refused up front and a missing catalog is a 503`() {
+        assertThrows<NotFoundException> { service.submit(alice, req(slug = "no-such-problem")) }
+        catalog.down = true
+        assertThrows<ServiceUnavailableException> { service.submit(alice, req()) }
+        assertTrue(queued.isEmpty())
+    }
+
+    @Test
+    fun `a logged in user's judged submission feeds their profile, our own failures do not`() {
+        service.submit(alice, req()); queued.removeFirst().run()
+        judge.outcome = { cases(CaseVerdict.WRONG_ANSWER) }
+        service.submit(alice, req()); queued.removeFirst().run()
+        judge.outcome = { error("judge down") }
+        service.submit(alice, req()); queued.removeFirst().run()
+        assertEquals(listOf("alice" to "Accepted", "alice" to "Wrong Answer"), activity.calls)
+    }
+
+    @Test
+    fun `awaitJudged waits for the verdict and gives up after the timeout`() {
+        val dto = service.submit(alice, req())
+        assertEquals(null, service.awaitJudged(dto.id, 100))
+        queued.removeFirst().run()
+        assertEquals(Verdict.ACCEPTED, service.awaitJudged(dto.id, 100)!!.verdict)
+    }
+
+    @Test
+    fun `statuses use the frontend's wording`() {
+        assertEquals("Accepted", SubmissionService.statusOf(Verdict.ACCEPTED))
+        assertEquals("Wrong Answer", SubmissionService.statusOf(Verdict.WRONG_ANSWER))
+        assertEquals("Runtime Error", SubmissionService.statusOf(Verdict.COMPILE_ERROR))
+        assertEquals("Time Limit Exceeded", SubmissionService.statusOf(Verdict.TIME_LIMIT_EXCEEDED))
     }
 }

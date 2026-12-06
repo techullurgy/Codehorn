@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: javascript-execution-service
+
+server:
+  port: 8095
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

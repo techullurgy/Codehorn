@@ -7,7 +7,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 
 class ExecutionException(val status: HttpStatus, val code: String, message: String) : RuntimeException(message)
 
-data class ErrorResponse(val code: String, val message: String)
+/** `error` and `details` are what the frontend reads. */
+data class ErrorResponse(val code: String, val message: String, val error: String = message, val details: String = message)
 
 @RestControllerAdvice
 class ExecutionExceptionHandler {

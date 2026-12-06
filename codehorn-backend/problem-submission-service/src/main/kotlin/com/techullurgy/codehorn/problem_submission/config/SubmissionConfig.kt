@@ -18,6 +18,8 @@ data class SubmissionProperties(
     val codeExecutionUrl: String = "http://code-execution-service",
     val contestServiceUrl: String = "http://contest-service",
     val dailyChallengeServiceUrl: String = "http://daily-challenge-service",
+    val problemsServiceUrl: String = "http://problems-service",
+    val userServiceUrl: String = "http://user-service",
     /** Turn off to use plain absolute URLs (local runs, tests). */
     val loadBalanced: Boolean = true,
     /** How many submissions are judged at the same time. */
@@ -27,7 +29,9 @@ data class SubmissionProperties(
     val reportAttempts: Int = 3,
     val reportRetryDelayMillis: Long = 200,
     val reportTimeoutMillis: Int = 10_000,
-    val judgeTimeoutMillis: Int = 120_000
+    val judgeTimeoutMillis: Int = 120_000,
+    /** How long `POST /api/submit` waits for the verdict before answering 504 (the submission keeps being judged). */
+    val syncWaitMillis: Long = 170_000
 )
 
 @Configuration
@@ -61,6 +65,14 @@ class SubmissionConfig {
     @Bean("dailyChallengeRestClient")
     fun dailyChallengeRestClient(builder: RestClient.Builder, props: SubmissionProperties): RestClient =
         client(builder, props.dailyChallengeServiceUrl, props.reportTimeoutMillis)
+
+    @Bean("problemsRestClient")
+    fun problemsRestClient(builder: RestClient.Builder, props: SubmissionProperties): RestClient =
+        client(builder, props.problemsServiceUrl, props.reportTimeoutMillis)
+
+    @Bean("userRestClient")
+    fun userRestClient(builder: RestClient.Builder, props: SubmissionProperties): RestClient =
+        client(builder, props.userServiceUrl, props.reportTimeoutMillis)
 
     private fun client(builder: RestClient.Builder, baseUrl: String, readTimeoutMillis: Int): RestClient =
         builder.clone()

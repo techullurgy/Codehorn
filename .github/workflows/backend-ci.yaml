@@ -1,0 +1,179 @@
+# TEMPORARY: verifies the whole backend on every push to this branch. Nothing is pushed anywhere (no registry).
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - "ccr-b63e2998-otf6yi"
+  workflow_dispatch:
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+  # images the language services run user code in (and consul for the stack)
+  RUNNER_IMAGES: "python:3.12.15-slim node:26.11.1-slim amazoncorretto:25 gcc:16.2.0 hashicorp/consul:1.21 docker:29.8.2-dind"
+
+defaults:
+  run:
+    working-directory: codehorn-backend
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------
+  unit:
+    name: Unit and wiring tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Gradle wrapper (the committed one points to a local file)
+        run: |
+          cat > gradle/wrapper/gradle-wrapper.properties <<'EOF2'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionSha256Sum=92c1a136d76b5017732a66d2e0a648ebff00dd3687d8bff0d0047a1bd904fdf2
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.7.1-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF2
+          chmod +x gradlew
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      # code-execution-service's HarnessEndToEndTest runs the generated harness with local compilers
+      - name: Tests (everything except the Docker based language service tests, they have their own job)
+        run: >
+          ./gradlew test --console=plain --continue
+          -x :c-execution-service:test -x :cpp-execution-service:test -x :java-execution-service:test
+          -x :python-execution-service:test -x :javascript-execution-service:test
+
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-reports
+          path: codehorn-backend/**/build/reports/tests/test
+          retention-days: 5
+
+  # ---------------------------------------------------------------------------------------------------------------
+  language-services:
+    name: ${{ matrix.language }} execution service (Docker)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [c, cpp, java, python, javascript]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Gradle wrapper
+        run: |
+          cat > gradle/wrapper/gradle-wrapper.properties <<'EOF2'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionSha256Sum=92c1a136d76b5017732a66d2e0a648ebff00dd3687d8bff0d0047a1bd904fdf2
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.7.1-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF2
+          chmod +x gradlew
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Docker image cache
+        id: images
+        uses: actions/cache@v5
+        with:
+          path: ~/docker-images.tar
+          key: docker-images-${{ env.RUNNER_IMAGES }}
+
+      - name: Load or pull images
+        run: |
+          if [ -f ~/docker-images.tar ]; then docker load -i ~/docker-images.tar; else
+            for i in $RUNNER_IMAGES; do docker pull -q "$i" & done; wait
+            docker save $RUNNER_IMAGES -o ~/docker-images.tar
+          fi
+
+      - name: ${{ matrix.language }} execution service tests
+        run: ./gradlew :${{ matrix.language }}-execution-service:test --console=plain
+
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.language }}-test-reports
+          path: codehorn-backend/${{ matrix.language }}-execution-service/build/reports/tests/test
+          retention-days: 5
+
+  # ---------------------------------------------------------------------------------------------------------------
+  e2e:
+    name: Whole backend, through the gateway
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Gradle wrapper
+        run: |
+          cat > gradle/wrapper/gradle-wrapper.properties <<'EOF2'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionSha256Sum=92c1a136d76b5017732a66d2e0a648ebff00dd3687d8bff0d0047a1bd904fdf2
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.7.1-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF2
+          chmod +x gradlew
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Docker image cache
+        uses: actions/cache@v5
+        with:
+          path: ~/docker-images.tar
+          key: docker-images-${{ env.RUNNER_IMAGES }}
+
+      - name: Load or pull images
+        run: |
+          if [ -f ~/docker-images.tar ]; then docker load -i ~/docker-images.tar; else
+            for i in $RUNNER_IMAGES; do docker pull -q "$i" & done; wait
+            docker save $RUNNER_IMAGES -o ~/docker-images.tar
+          fi
+
+      - name: Start the stack (consul + 12 services)
+        env:
+          GRADLE: ./gradlew
+          SKIP_PULL: "1"
+          STARTUP_TIMEOUT: "420"
+        run: scripts/e2e/stack.sh up
+
+      - name: Smoke test through the gateway
+        run: scripts/e2e/smoke.sh
+
+      - name: Service logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stack-logs
+          path: codehorn-backend/build/stack/logs
+          retention-days: 5
+
+      - name: Stop the stack
+        if: always()
+        run: scripts/e2e/stack.sh down

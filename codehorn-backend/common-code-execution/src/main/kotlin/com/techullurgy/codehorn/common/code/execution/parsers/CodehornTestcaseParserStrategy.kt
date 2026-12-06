@@ -8,7 +8,14 @@ import tools.jackson.databind.ObjectMapper
 
 @Component
 class CodehornTestcaseParserStrategy: TestcaseParserStrategy() {
-    override fun parse(testcase: ProblemTestcase): String {
+    override fun parse(testcase: ProblemTestcase): String = try {
+        parseInputs(testcase)
+    } catch (_: tools.jackson.core.JacksonException) {
+        // malformed JSON in an input line
+        throw TestcaseInputNotValidException()
+    }
+
+    private fun parseInputs(testcase: ProblemTestcase): String {
         val builder = StringBuilder()
         val mapper = ObjectMapper()
 

@@ -23,7 +23,16 @@ enum class Verdict {
 
 enum class CaseVerdict { ACCEPTED, WRONG_ANSWER, RUNTIME_ERROR, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED, NOT_EXECUTED }
 
-data class CaseResult(val testcaseId: String, val verdict: CaseVerdict)
+data class CaseResult(
+    val testcaseId: String,
+    val verdict: CaseVerdict,
+    /** One value per line. Only for the user's own result, e.g. to show the failing testcase. */
+    val input: String = "",
+    val expected: String = "",
+    val actual: String = "",
+    val stdout: String = "",
+    val error: String? = null
+)
 
 enum class ReportStatus {
     /** This kind of submission is not reported anywhere (normal, past contest, or nothing to count). */
@@ -60,6 +69,10 @@ data class Submission(
     val verdict: Verdict? = null,
     val compilationError: String? = null,
     val cases: List<CaseResult> = emptyList(),
+    /** How long judging took (compile + containers), milliseconds. */
+    val elapsedMillis: Long = 0,
+    /** Why the verdict is INTERNAL_ERROR. */
+    val internalError: String? = null,
     val judgedAt: Instant? = null,
     /** What the service for this [kind] (contest-service or daily-challenge-service) did with the result. */
     val report: Report = Report.NOT_APPLICABLE

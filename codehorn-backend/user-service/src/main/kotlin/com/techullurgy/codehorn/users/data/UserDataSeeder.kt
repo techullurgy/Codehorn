@@ -5,6 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.springframework.boot.CommandLineRunner
 import org.springframework.stereotype.Component
 
+@org.springframework.context.annotation.Profile("mongo")
 @Component
 class UserDataSeeder(
     private val mongoRepo: SpringDataMongoUserRepository,

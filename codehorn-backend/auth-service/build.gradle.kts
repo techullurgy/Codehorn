@@ -17,4 +17,5 @@ dependencies {
 
     implementation(platform(libs.spring.cloud.bom))
     implementation(libs.spring.cloud.starter.consul.discovery)
+    implementation(libs.spring.cloud.starter.loadbalancer)
 }

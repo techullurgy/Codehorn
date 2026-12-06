@@ -38,8 +38,10 @@ class ProblemsControllerTest {
         assertNotNull(problem)
         assertEquals("Two Sum", problem?.title)
         assertTrue(problem?.starterCode?.containsKey("python") == true)
-        assertTrue(problem?.templates?.containsKey("java") == true)
-        assertTrue(problem?.solutions?.containsKey("javascript") == true)
+        // the public view never carries reference solutions, drivers or hidden testcases
+        val json = tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(problem)
+        assertFalse(json.contains("solutions") || json.contains("execution") || json.contains("OriginalSolution"))
+        assertTrue(problem!!.testcases.isNotEmpty() && problem.testcases.all { it.isSample })
     }
 
     @Test

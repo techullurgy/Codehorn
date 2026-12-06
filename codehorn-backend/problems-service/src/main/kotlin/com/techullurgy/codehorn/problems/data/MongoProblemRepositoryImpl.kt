@@ -6,6 +6,7 @@ import com.techullurgy.codehorn.problems.domain.repository.ProblemRepository
 import org.springframework.context.annotation.Primary
 import org.springframework.stereotype.Repository
 
+@org.springframework.context.annotation.Profile("mongo")
 @Repository
 @Primary
 class MongoProblemRepositoryImpl(
