@@ -1,6 +1,7 @@
 package com.techullurgy.codehorn.daily_challenge
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan
 import org.springframework.boot.runApplication
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient
 import org.springframework.web.bind.annotation.GetMapping
@@ -19,6 +20,7 @@ class TestController(
 
 @SpringBootApplication
 @EnableDiscoveryClient
+@ConfigurationPropertiesScan
 class CodehornDailyChallengeServiceApplication
 
 fun main(args: Array<String>) {
