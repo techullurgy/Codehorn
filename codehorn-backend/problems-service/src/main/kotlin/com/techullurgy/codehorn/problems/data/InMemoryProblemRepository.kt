@@ -14,7 +14,7 @@ class InMemoryProblemRepository : ProblemRepository {
 
     init {
         seedInitialProblems().forEach { problem ->
-            problems[problem.slug] = problem
+            problems[problem.slug] = problem.copy(execution = ProblemExecutions.bySlug[problem.slug])
         }
     }
 

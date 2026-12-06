@@ -1,57 +1,32 @@
 package com.techullurgy.codehorn.problems.controllers
 
-import com.techullurgy.codehorn.common.dto.ProblemExecutionMetadataDto
 import com.techullurgy.codehorn.common.models.Language
 import com.techullurgy.codehorn.common.responses.ProblemForExecutionResponse
-import org.springframework.http.ResponseEntity
+import com.techullurgy.codehorn.problems.service.ProblemsService
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
+/**
+ * What code-execution-service needs to judge code. Service-to-service: the full variant contains the hidden
+ * testcases and the reference solution, so it must NOT be routed publicly.
+ */
 @RestController
 @RequestMapping("/problems/execution")
-class ProblemForExecutionController {
+class ProblemForExecutionController(private val problemsService: ProblemsService) {
 
+    /** Sample testcases only (the "Run" button). */
     @GetMapping("sample/{problemId}/{language}")
-    suspend fun getProblemForSampleExecution(
+    fun getProblemForSampleExecution(
         @PathVariable("problemId") problemId: String,
         @PathVariable("language") language: Language
-    ): ResponseEntity<ProblemForExecutionResponse> {
-        return ResponseEntity.ok(
-            ProblemForExecutionResponse(
-                problemId = problemId,
-                language = language,
-                testcases = listOf(),
-                metadata = ProblemExecutionMetadataDto(
-                    language = language,
-                    imports = "",
-                    main = "",
-                    utils = "",
-                    solution = "",
-                )
-            )
-        )
-    }
+    ): ProblemForExecutionResponse = problemsService.getExecutionSpec(problemId, language, sampleOnly = true)
 
+    /** All testcases (a submission). */
     @GetMapping("full/{problemId}/{language}")
-    suspend fun getProblemForFullExecution(
+    fun getProblemForFullExecution(
         @PathVariable("problemId") problemId: String,
         @PathVariable("language") language: Language
-    ): ResponseEntity<ProblemForExecutionResponse> {
-        return ResponseEntity.ok(
-            ProblemForExecutionResponse(
-                problemId = problemId,
-                language = language,
-                testcases = listOf(),
-                metadata = ProblemExecutionMetadataDto(
-                    language = language,
-                    imports = "",
-                    main = "",
-                    utils = "",
-                    solution = "",
-                )
-            )
-        )
-    }
+    ): ProblemForExecutionResponse = problemsService.getExecutionSpec(problemId, language, sampleOnly = false)
 }

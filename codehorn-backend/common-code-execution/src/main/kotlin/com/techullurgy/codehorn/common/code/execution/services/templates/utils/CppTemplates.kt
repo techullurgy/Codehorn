@@ -26,6 +26,13 @@ object CppTemplates {
             static int getInteger() {
                 return std::stoi(input_map[line_index++]);
             }
+
+            static std::vector<int> getIntegerList() {
+                int size = getInteger();
+                std::vector<int> list;
+                for (int i = 0; i < size; i++) list.push_back(getInteger());
+                return list;
+            }
             
             static void writeExpected(const std::string& value) {
                 std::ofstream expected("/tmp/expected.txt");
@@ -66,6 +73,7 @@ object CppTemplates {
         #include <iostream>
         #include <fstream>
         #include <map>
+        #include <vector>
         #include <string>
         #include <cctype>
         #include <algorithm>

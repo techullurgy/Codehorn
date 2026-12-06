@@ -1,6 +1,16 @@
 package com.techullurgy.codehorn.problems.service
 
+import com.techullurgy.codehorn.common.dto.ProblemExecutionMetadataDto
 import com.techullurgy.codehorn.common.models.Difficulty
+import com.techullurgy.codehorn.common.models.Language
+import com.techullurgy.codehorn.common.models.ProblemTestcase
+import com.techullurgy.codehorn.common.models.TestcaseCollectionType
+import com.techullurgy.codehorn.common.models.TestcaseDataType
+import com.techullurgy.codehorn.common.models.TestcaseType
+import com.techullurgy.codehorn.common.responses.ProblemForExecutionResponse
+import com.techullurgy.codehorn.problems.domain.model.ExecutionInputType
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 import com.techullurgy.codehorn.problems.domain.model.Problem
 import com.techullurgy.codehorn.problems.domain.model.TestCase
 import com.techullurgy.codehorn.problems.domain.repository.ProblemRepository
@@ -38,6 +48,53 @@ class ProblemsService(
     fun getProblemSolutions(slug: String): Map<String, String>? {
         val problem = problemRepository.findBySlug(slug) ?: return null
         return problem.solutions
+    }
+
+    /**
+     * What the judge needs to run [language] code for a problem: the testcases in typed form plus the reference
+     * solution and driver. [problemRef] is a slug or an id. Only sample testcases when [sampleOnly].
+     */
+    fun getExecutionSpec(problemRef: String, language: Language, sampleOnly: Boolean): ProblemForExecutionResponse {
+        val problem = problemRepository.findBySlug(problemRef)
+            ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Problem $problemRef not found")
+        val execution = problem.execution
+            ?: throw ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Problem ${problem.slug} cannot be judged yet")
+        val driver = executionKey(language)?.let { execution.drivers[it] }
+            ?: throw ResponseStatusException(
+                HttpStatus.UNPROCESSABLE_ENTITY, "Problem ${problem.slug} is not available in ${language.name}"
+            )
+
+        val masks = execution.inputTypes.map { it.toType().mask }
+        val testcases = problem.testcases
+            .filter { !sampleOnly || it.isSample }
+            .map { ProblemTestcase(it.id, execution.inputNames, it.input.split("\n"), masks) }
+
+        return ProblemForExecutionResponse(
+            problemId = problem.slug,
+            language = language,
+            testcases = testcases,
+            metadata = ProblemExecutionMetadataDto(
+                language = language,
+                imports = driver.extraImports,
+                utils = "",
+                main = driver.main,
+                solution = driver.solution
+            )
+        )
+    }
+
+    private fun executionKey(language: Language): String? = when (language) {
+        Language.PYTHON -> "python"
+        Language.JAVASCRIPT -> "javascript"
+        Language.JAVA -> "java"
+        Language.CPP -> "cpp"
+        Language.C -> null
+    }
+
+    private fun ExecutionInputType.toType() = when (this) {
+        ExecutionInputType.INT -> TestcaseType(TestcaseDataType.INT, TestcaseCollectionType.SINGLE)
+        ExecutionInputType.INT_LIST -> TestcaseType(TestcaseDataType.INT, TestcaseCollectionType.LIST)
+        ExecutionInputType.STRING -> TestcaseType(TestcaseDataType.STRING, TestcaseCollectionType.SINGLE)
     }
 
     fun createProblem(request: CreateProblemRequest): Problem {

@@ -7,11 +7,14 @@ plugins {
 
 dependencies {
     implementation(project(":common"))
+    // only for the harness templates (imports + MainUtils helpers per language)
+    implementation(project(":common-code-execution"))
 
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.kotlin.reflect)
     implementation(libs.jackson.module.kotlin)
     testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(project(":problems-service"))
     testImplementation(libs.kotlin.test.junit5)
     testRuntimeOnly(libs.junit.platform.launcher)
 

@@ -32,16 +32,16 @@ UI note: send `contestId` only when the problem was opened from a contest (the U
 There is none in this service: authentication and authorization live in **auth-service**. It only reads the user id the
 gateway forwards in `X-User-Id`. Other people's submissions answer `404`.
 
-## Judging – NOT end to end yet
-Judging goes through the `CodeJudge` port. `HttpCodeJudge` calls `POST /executions/full` on code-execution-service:
+## Judging
+Judging goes through the `CodeJudge` port. `HttpCodeJudge` calls `POST /internal/executions/full` on code-execution-service:
 
     request : { executionId, problemId, language, userCode }
-    response: { compilationError: string|null, testcases: [{ testcaseId, verdict }] }
+    response: { compilationError: string|null, testcases: [{ testcaseId, verdict, expected, actual, ... }] }
 
-**code-execution-service does not expose this endpoint yet**, and cannot start today (its HTTP client interfaces are never
-registered as beans, and its results are polymorphic `ExecutionResult`s without a JSON type tag). problems-service's
-execution endpoints also return empty stubs. Until that chain is fixed, real submissions end as `INTERNAL_ERROR`.
-The tests use a scripted judge.
+code-execution-service fetches the testcases, reference solution and driver from problems-service, builds one source file
+around the user's code and runs it in the language's execution service. A problem/language without execution data
+(e.g. C, or a problem without a driver) answers `422`, which ends the submission as `INTERNAL_ERROR`.
+The unit tests use a scripted judge.
 
 ## Known limits
 In-memory submission storage, like the other services. If contest-service/daily-challenge-service cannot be reached

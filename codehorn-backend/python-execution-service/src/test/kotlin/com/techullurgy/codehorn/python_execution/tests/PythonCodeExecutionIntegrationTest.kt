@@ -217,6 +217,36 @@ class PythonCodeExecutionIntegrationTest {
     }
 
     @Test
+    fun wrongAnswer() {
+        val testcases = listOf(
+            listOf("29", "54"),
+            listOf("89", "-182"),
+            listOf("92783", "78884"),
+        )
+        val fileContent = TestFileContent.AddTwoNumbers.buildWithUserCode(
+            """
+                |def addTwoNumbers(x: int, y: int) -> int:
+                |  return x + y + (1 if x == 89 else 0)
+            """
+        )
+
+        runBlocking {
+            val results = codeEvaluationService.evaluateFor(
+                evaluationId = "test5",
+                fileContent = fileContent,
+                testcases = parsedTestcaseProvider(testcases)
+            )
+
+            assertEquals(testcases.size, results.size)
+            assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "1").verdict)
+            assertEquals(ExecutionVerdict.WrongAnswer, verdictOf(results, "2").verdict)
+            assertEquals("-93", verdictOf(results, "2").expected.trim())
+            assertEquals("-92", verdictOf(results, "2").actual.trim())
+            assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "3").verdict)
+        }
+    }
+
+    @Test
     fun timeLimitExceeded() {
         val totalTimeTaken = measureTimeMillis {
             val testcases = listOf(

@@ -2,7 +2,8 @@ package com.techullurgy.codehorn.python_execution.controllers
 
 import com.techullurgy.codehorn.common.code.execution.parsers.TestcaseParserStrategy
 import com.techullurgy.codehorn.common.code.execution.services.CodeEvaluationService
-import com.techullurgy.codehorn.common.models.ExecutionResult
+import com.techullurgy.codehorn.common.responses.LanguageExecutionResponse
+import com.techullurgy.codehorn.common.responses.toLanguageResponse
 import com.techullurgy.codehorn.common.models.ParsedTestcase
 import com.techullurgy.codehorn.common.requests.ExecutionRequest
 import org.springframework.http.ResponseEntity
@@ -21,7 +22,7 @@ class PythonExecutionController(
     @PostMapping("/execute")
     suspend fun executePythonCode(
         @RequestBody request: ExecutionRequest
-    ): ResponseEntity<Set<ExecutionResult>> {
+    ): ResponseEntity<LanguageExecutionResponse> {
         val parsedTestcases = request.testcases.map { problemTestcase ->
             ParsedTestcase(
                 id = problemTestcase.id,
@@ -35,6 +36,6 @@ class PythonExecutionController(
             testcases = parsedTestcases
         )
 
-        return ResponseEntity.ok(results)
+        return ResponseEntity.ok(results.toLanguageResponse())
     }
 }

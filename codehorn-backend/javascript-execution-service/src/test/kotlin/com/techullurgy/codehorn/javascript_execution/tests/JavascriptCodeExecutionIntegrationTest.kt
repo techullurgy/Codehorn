@@ -221,6 +221,37 @@ class JavascriptCodeExecutionIntegrationTest {
     }
 
     @Test
+    fun wrongAnswer() {
+        val testcases = listOf(
+            listOf("29", "54"),
+            listOf("89", "-182"),
+            listOf("92783", "78884"),
+        )
+        val fileContent = TestFileContent.AddTwoNumbers.buildWithUserCode(
+            """
+                    function addTwoNumbers(x, y) {
+                      return x + y + (x === 89 ? 1 : 0)
+                    }
+            """.trimIndent()
+        )
+
+        runBlocking {
+            val results = codeEvaluationService.evaluateFor(
+                evaluationId = "test5",
+                fileContent = fileContent,
+                testcases = parsedTestcaseProvider(testcases)
+            )
+
+            assertEquals(testcases.size, results.size)
+            assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "1").verdict)
+            assertEquals(ExecutionVerdict.WrongAnswer, verdictOf(results, "2").verdict)
+            assertEquals("-93", verdictOf(results, "2").expected.trim())
+            assertEquals("-92", verdictOf(results, "2").actual.trim())
+            assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "3").verdict)
+        }
+    }
+
+    @Test
     fun timeLimitExceeded() {
         val totalTimeTaken = measureTimeMillis {
             val testcases = listOf(

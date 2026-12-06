@@ -27,6 +27,11 @@ object PythonTemplates {
         |    ans = int(MainUtils.input_map[MainUtils.line_index])
         |    MainUtils.line_index += 1
         |    return ans
+        |
+        |  @staticmethod
+        |  def getIntegerList():
+        |    size = MainUtils.getInteger()
+        |    return [MainUtils.getInteger() for _ in range(size)]
         |  
         |  @staticmethod
         |  def writeExpected(value):

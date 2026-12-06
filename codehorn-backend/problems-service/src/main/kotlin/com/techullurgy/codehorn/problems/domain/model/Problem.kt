@@ -36,5 +36,7 @@ data class Problem(
     val starterCode: Map<String, String>,
     val templates: Map<String, String>,
     val solutions: Map<String, String>,
-    val testcases: List<TestCase>
+    val testcases: List<TestCase>,
+    /** How to judge submissions. Null when the problem cannot be judged yet. */
+    val execution: ProblemExecution? = null
 )

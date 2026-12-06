@@ -21,13 +21,12 @@ interface CodeJudge {
 }
 
 /**
- * Calls code-execution-service: `POST /executions/full`
+ * Calls code-execution-service: `POST /internal/executions/full`
  *
  *     request : { executionId, problemId, language, userCode }
  *     response: { compilationError: string|null, testcases: [{ testcaseId, verdict }] }
  *
  * `verdict` is one of ACCEPTED, WRONG_ANSWER, RUNTIME_ERROR, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED, NOT_EXECUTED.
- * NOTE: code-execution-service does not expose this endpoint yet, see this service's README.
  */
 @Component
 class HttpCodeJudge(
@@ -36,7 +35,7 @@ class HttpCodeJudge(
 ) : CodeJudge {
     override fun judge(request: JudgeRequest): JudgeOutcome {
         val response = client.post()
-            .uri("/executions/full")
+            .uri("/internal/executions/full")
             .body(
                 mapOf(
                     "executionId" to request.executionId,

@@ -24,10 +24,12 @@ abstract class CodeEvaluator(
     }
 
     companion object {
+        // Process exit codes only go up to 255 (anything larger wraps around), so these must stay in 0..255
+        // and must not collide with codes the OS uses (1 = error, 137 = killed, 139 = segfault...).
         const val CODE_ACCEPTED = 0
-        const val CODE_WRONG_ANSWER = 400
-        const val CODE_TIME_LIMIT_EXCEEDED = 99999
-        const val CODE_MEMORY_LIMIT_EXCEEDED = 55555
+        const val CODE_WRONG_ANSWER = 201
+        const val CODE_MEMORY_LIMIT_EXCEEDED = 202
+        const val CODE_TIME_LIMIT_EXCEEDED = 203
 
         const val ENV_CODE_ACCEPTED = "CODE_ACCEPTED"
         const val ENV_CODE_WRONG_ANSWER = "CODE_WRONG_ANSWER"

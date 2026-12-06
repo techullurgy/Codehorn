@@ -24,6 +24,14 @@ object JavaTemplates {
             return map.get(lineIndex++);
           }
 
+          public static int[] getIntArray() {
+            int[] ans = new int[getInteger()];
+            for(int i = 0; i < ans.length; i++) {
+              ans[i] = getInteger();
+            }
+            return ans;
+          }
+
           public static List<String> getListOfStrings() {
             List<String> ans = new ArrayList();
             int length = getInteger();

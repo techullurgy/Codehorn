@@ -2,7 +2,8 @@ package com.techullurgy.codehorn.java_execution.controllers
 
 import com.techullurgy.codehorn.common.code.execution.parsers.TestcaseParserStrategy
 import com.techullurgy.codehorn.common.code.execution.services.CodeEvaluationService
-import com.techullurgy.codehorn.common.models.ExecutionResult
+import com.techullurgy.codehorn.common.responses.LanguageExecutionResponse
+import com.techullurgy.codehorn.common.responses.toLanguageResponse
 import com.techullurgy.codehorn.common.models.ParsedTestcase
 import com.techullurgy.codehorn.common.requests.ExecutionRequest
 import org.springframework.http.ResponseEntity
@@ -20,7 +21,7 @@ class JavaExecutionController(
     @PostMapping("/execute")
     suspend fun executeJavaCode(
         @RequestBody request: ExecutionRequest
-    ): ResponseEntity<Set<ExecutionResult>> {
+    ): ResponseEntity<LanguageExecutionResponse> {
         val parsedTestcases = request.testcases.map { problemTestcase ->
             ParsedTestcase(
                 id = problemTestcase.id,
@@ -34,6 +35,6 @@ class JavaExecutionController(
             testcases = parsedTestcases
         )
 
-        return ResponseEntity.ok(results)
+        return ResponseEntity.ok(results.toLanguageResponse())
     }
 }

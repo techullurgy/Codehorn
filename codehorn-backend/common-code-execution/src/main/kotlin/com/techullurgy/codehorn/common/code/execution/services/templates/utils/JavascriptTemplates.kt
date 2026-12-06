@@ -37,6 +37,13 @@ object JavascriptTemplates {
             MainUtils.lineIndex++;
             return ans;
           }
+
+          static getIntegerList() {
+            const size = MainUtils.getInteger();
+            const list = [];
+            for (let i = 0; i < size; i++) list.push(MainUtils.getInteger());
+            return list;
+          }
           
           static writeExpected(value) {
             const expectedPath = "/tmp/expected.txt";
