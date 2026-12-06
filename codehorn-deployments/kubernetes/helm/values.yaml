@@ -154,10 +154,26 @@ gateway:
 auth:
   enabled: true
   replicaCount: 1
+  # Name of a Kubernetes Secret with the keys AUTH_JWT_SECRET (signing key, 32+ chars) and AUTH_ADMIN_PASSWORD.
+  # Without it the development defaults are used, which is only fine for a demo.
+  secretName: ""
+  adminEmail: admin@codehorn.dev
   image:
     repository: irsathkareem/codehorn-auth-service
     pullPolicy: IfNotPresent
     sha: "sha256:798d56fe38c618edf74911f7442ab02f5b773a6fc320f9e42ff893c236bc4c95"
+  service:
+    type: ClusterIP
+    port: 80
+  resources: {}
+# User Service (profiles, dashboards)
+user:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: irsathkareem/codehorn-user-service
+    pullPolicy: IfNotPresent
+    sha: ""
   service:
     type: ClusterIP
     port: 80
