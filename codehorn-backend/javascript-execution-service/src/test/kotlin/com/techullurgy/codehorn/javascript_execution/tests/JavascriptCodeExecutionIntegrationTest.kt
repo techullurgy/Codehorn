@@ -17,7 +17,11 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.utility.DockerImageName
 import kotlin.system.measureTimeMillis
+import com.techullurgy.codehorn.common.models.ExecutionResult
+import com.techullurgy.codehorn.common.models.ExecutionVerdict
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 @Testcontainers
 class JavascriptCodeExecutionIntegrationTest {
@@ -92,6 +96,13 @@ class JavascriptCodeExecutionIntegrationTest {
         }
     }
 
+    private fun verdictOf(results: Set<ExecutionResult>, testcaseId: String): ExecutionResult.Verdict =
+        assertIs<ExecutionResult.Verdict>(
+            results.firstOrNull { it is ExecutionResult.Verdict && it.testcaseId == testcaseId }
+                ?: results.firstOrNull { it is ExecutionResult.NonExecutedVerdict && it.testcaseId == testcaseId },
+            "testcase $testcaseId should have produced a verdict, got: $results"
+        )
+
     @Test
     fun allTestcaseShouldBeAccepted() {
         val totalTimeTaken = measureTimeMillis {
@@ -118,8 +129,16 @@ class JavascriptCodeExecutionIntegrationTest {
                     testcases = parsedTestcases
                 )
 
-//                assertEquals(testcases.size, results.size)
-                println(results)
+                assertEquals(testcases.size, results.size)
+                testcases.indices.forEach { i ->
+                    val result = verdictOf(results, "${i + 1}")
+                    assertEquals(ExecutionVerdict.Accepted, result.verdict, "testcase ${i + 1}")
+                    assertEquals(result.expected.trim(), result.actual.trim(), "testcase ${i + 1}")
+                }
+                assertEquals(
+                    listOf("83", "-93", "171667"),
+                    testcases.indices.map { verdictOf(results, "${it + 1}").expected.trim() }
+                )
             }
         }
 
@@ -139,7 +158,7 @@ class JavascriptCodeExecutionIntegrationTest {
             val fileContent = TestFileContent.AddTwoNumbers.buildWithUserCode(
                 """
                     function addTwoNumbers(x, y) {
-                      console.log("Answer is " (x+y))
+                      console.log("Answer is " + (x+y)
                       return x+y
                     }
                 """
@@ -152,8 +171,10 @@ class JavascriptCodeExecutionIntegrationTest {
                     testcases = parsedTestcases
                 )
 
-//                assertEquals(testcases.size, results.size)
-                println(results)
+                assertEquals(1, results.size)
+                val error = assertIs<ExecutionResult.CompilationError>(results.single())
+                assertEquals("test2", error.executionId)
+                assertTrue(error.error.isNotBlank(), "compiler/syntax error output should not be blank")
             }
         }
 
@@ -189,8 +210,10 @@ class JavascriptCodeExecutionIntegrationTest {
                     testcases = parsedTestcases
                 )
 
-//                assertEquals(testcases.size, results.size)
-                println(results)
+                assertEquals(testcases.size, results.size)
+                assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "1").verdict)
+                assertIs<ExecutionVerdict.RuntimeError>(verdictOf(results, "2").verdict)
+                assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "3").verdict)
             }
         }
 
@@ -221,13 +244,15 @@ class JavascriptCodeExecutionIntegrationTest {
 
             runBlocking {
                 val results = codeEvaluationService.evaluateFor(
-                    evaluationId = "test3",
+                    evaluationId = "test4",
                     fileContent = fileContent,
                     testcases = parsedTestcases
                 )
 
-//                assertEquals(testcases.size, results.size)
-                println(results)
+                assertEquals(testcases.size, results.size)
+                assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "1").verdict)
+                assertEquals(ExecutionVerdict.TimeLimitExceeded, verdictOf(results, "2").verdict)
+                assertEquals(ExecutionVerdict.Accepted, verdictOf(results, "3").verdict)
             }
         }
 
