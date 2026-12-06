@@ -182,13 +182,14 @@ class SubmissionService(
     companion object {
         const val ANONYMOUS = "anonymous"
 
-        /** The wording the frontend uses. A compile error is shown as a runtime error with the compiler output. */
+        /** The wording the frontend uses. A compile error carries the compiler output. */
         fun statusOf(v: Verdict): String = when (v) {
             Verdict.ACCEPTED -> "Accepted"
             Verdict.WRONG_ANSWER -> "Wrong Answer"
             Verdict.TIME_LIMIT_EXCEEDED -> "Time Limit Exceeded"
             Verdict.MEMORY_LIMIT_EXCEEDED -> "Memory Limit Exceeded"
-            Verdict.COMPILE_ERROR, Verdict.RUNTIME_ERROR, Verdict.INTERNAL_ERROR -> "Runtime Error"
+            Verdict.COMPILE_ERROR -> "Compilation Error"
+            Verdict.RUNTIME_ERROR, Verdict.INTERNAL_ERROR -> "Runtime Error"
         }
 
         /**

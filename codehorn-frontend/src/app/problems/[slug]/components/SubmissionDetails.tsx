@@ -31,7 +31,11 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
   });
 
   if (isFromMutation && isMutationPending) {
-    return <>Mutation Pending</>;
+    return (
+      <div id="submission-pending" className="p-6 text-xs text-zinc-400">
+        Judging your submission…
+      </div>
+    );
   }
 
   if (isPending) {
@@ -40,9 +44,11 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
 
   const isAccepted = submission.verdict === "Accepted";
 
-  const percentPassed = 13;
-  const totalTestcases: number = 19;
-  const passedTestcases: number = 13;
+  const totalTestcases = submission.totalCount ?? 0;
+  const passedTestcases = submission.passedCount ?? 0;
+  const percentPassed = totalTestcases
+    ? Math.round((passedTestcases / totalTestcases) * 100)
+    : 0;
 
   return (
     <div
@@ -100,19 +106,13 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
             <span className="text-sm font-bold text-zinc-200 mt-1 block font-mono">
               {submission.runtime} ms
             </span>
-            <span className="text-[10px] text-zinc-500 block">
-              Beats 82% of users
-            </span>
           </div>
           <div className="bg-zinc-950 border border-zinc-850 p-3 rounded-lg">
             <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest block font-bold">
               Memory Usage
             </span>
             <span className="text-sm font-bold text-zinc-200 mt-1 block font-mono">
-              {submission.memory} MB
-            </span>
-            <span className="text-[10px] text-zinc-500 block">
-              Beats 88% of users
+              {submission.memory > 0 ? `${submission.memory} MB` : "not measured"}
             </span>
           </div>
         </div>
@@ -129,10 +129,10 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
           <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-zinc-200 block">
-                Sample Test cases
+                Testcases
               </span>
               <span className="text-[10px] text-zinc-500 font-mono">
-                Predefined test suite cases
+                All of the problem's testcases
               </span>
             </div>
             <div className="flex items-center space-x-2">
@@ -149,6 +149,23 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
           </div>
         </div>
       </div>
+
+      {/* Compiler output / crash message */}
+      {!isAccepted && submission.errorMessage && (
+        <div className="bg-rose-950/10 border border-rose-950/20 rounded-xl p-5 space-y-2">
+          <h4 className="text-xs font-bold text-rose-300 uppercase tracking-wide">
+            {submission.verdict === "Compilation Error"
+              ? "Compiler output"
+              : "Error"}
+          </h4>
+          <pre
+            id="submission-error-message"
+            className="text-[11px] text-zinc-300 whitespace-pre-wrap font-mono bg-zinc-950 border border-zinc-900 rounded-lg p-3 max-h-64 overflow-auto"
+          >
+            {submission.errorMessage}
+          </pre>
+        </div>
+      )}
 
       {/* Failed TestCase details section */}
       {!isAccepted &&

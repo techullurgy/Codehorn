@@ -1,6 +1,8 @@
 "use client";
 
-import { Problem } from "@/src/types/Problem";
+import { getDailyCalendar } from "@/src/actions/daily-challenge";
+import { CalendarDay } from "@/src/types/Dashboard";
+import { useQuery } from "@tanstack/react-query";
 import { Calendar, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +17,17 @@ export const DailyChallengeCalendar = () => {
 
   const currentYear = calendarDate.getFullYear();
   const currentMonth = calendarDate.getMonth();
+  const monthKey = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
+
+  const { data: calendar } = useQuery({
+    queryKey: ["daily-calendar", monthKey],
+    queryFn: () => getDailyCalendar(monthKey),
+  });
+  const daysByDate = new Map<string, CalendarDay>(
+    (calendar?.days ?? []).map((d) => [d.date, d]),
+  );
+  const keyOf = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   const handlePrevMonth = () => {
     setCalendarDate(new Date(currentYear, currentMonth - 1, 1));
@@ -67,23 +80,22 @@ export const DailyChallengeCalendar = () => {
   const allCalendarDays = [...prevDays, ...currentDays, ...nextDays];
 
   // Map to deterministic problem ID
-  const getDailyChallengeForDate: (date: Date) => Problem = (date: Date) => {
-    return null;
-  };
+  const getDailyChallengeForDate = (date: Date) =>
+    daysByDate.get(keyOf(date)) ?? null;
 
   const handleDayClick = (dayDate: Date) => {
     const targetProblem = getDailyChallengeForDate(dayDate);
     if (targetProblem) {
-      const dStr = `${dayDate.getFullYear()}-${String(dayDate.getMonth() + 1).padStart(2, "0")}-${String(dayDate.getDate()).padStart(2, "0")}`;
-      // selectDailyChallenge(targetProblem, dStr);
-      router.push(`/problems/${targetProblem.slug}?daily=${dStr}`);
+      router.push(
+        `/problems/${targetProblem.problemSlug}?daily=${targetProblem.date}`,
+      );
     }
   };
 
   const getDayStatus: (
     day: Date,
   ) => "Completed" | "Partial" | "Attempted" | "Todo" = (day: Date) =>
-    "Completed";
+    getDailyChallengeForDate(day)?.completed ? "Completed" : "Todo";
 
   return (
     <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 lg:p-5 mb-5 shadow-sm">
@@ -217,7 +229,7 @@ export const DailyChallengeCalendar = () => {
                     className={cellClasses}
                     title={
                       day.isCurrentMonth
-                        ? `Challenge for ${day.date.toLocaleDateString()}: ${getDailyChallengeForDate(day.date)?.title || ""} (${status})`
+                        ? `Challenge for ${day.date.toLocaleDateString()}: ${getDailyChallengeForDate(day.date)?.problemSlug || "none"} (${status})`
                         : ""
                     }
                   >
@@ -254,7 +266,7 @@ export const DailyChallengeCalendar = () => {
             </span>
             <span className="flex items-center space-x-1.5">
               <span className="w-2.5 h-2.5 rounded bg-amber-500/15 border border-amber-500/30 inline-block" />
-              <span>Partial (WA)</span>
+              <span>Partial</span>
             </span>
             <span className="flex items-center space-x-1.5">
               <span className="w-2.5 h-2.5 rounded bg-rose-500/15 border border-rose-500/30 inline-block" />

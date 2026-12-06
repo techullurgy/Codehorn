@@ -1,4 +1,4 @@
-import { submitUserCodeForSubmission } from "@/src/actions/submit-user-code";
+import { submitUserCode as submitUserCodeAction } from "@/src/actions/submit-user-code";
 import { useProblemPlaygroundStore } from "@/src/store/hooks/use-problem-playground-store";
 import { Submission } from "@/src/types/Submission";
 import {
@@ -13,18 +13,37 @@ export const SubmitCodeButton = () => {
   const addToLeftTabs = useProblemPlaygroundStore(
     (state) => state.addToLeftTabs,
   );
+  const closeLeftTab = useProblemPlaygroundStore((state) => state.closeLeftTab);
   const replaceLeftTab = useProblemPlaygroundStore(
     (state) => state.replaceLeftTab,
   );
+
+  const inputNames = useProblemPlaygroundStore((state) => state.inputNames);
+  const contestId = useProblemPlaygroundStore((state) => state.contestId);
+  const language = useProblemPlaygroundStore(
+    (state) => state.selectedCodeLanguage,
+  );
+  const code = useProblemPlaygroundStore((state) => state.codeDraft);
 
   const queryClient = useQueryClient();
 
   const { mutate: submitUserCode, isPending: isSubmitting } =
     useMutation<Submission>({
       mutationKey: ["problem", slug, "submit-code"],
-      mutationFn: async () => submitUserCodeForSubmission(),
+      mutationFn: async () =>
+        submitUserCodeAction({
+          slug,
+          language,
+          code: code ?? "",
+          inputNames,
+          contestId: contestId ?? undefined,
+        }),
       onMutate: () => {
         addToLeftTabs("submission-mutation");
+      },
+      onError: (error) => {
+        closeLeftTab("submission-mutation");
+        alert(error.message);
       },
       onSuccess: (data) => {
         queryClient.setQueryData(

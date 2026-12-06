@@ -9,6 +9,10 @@ export type ProblemPlaygroundStore = ProblemPlaygroundStoreState & ProblemPlaygr
 
 type ProblemPlaygroundStoreState = {
   slug: string,
+  /** Names of the values of one testcase, in order. */
+  inputNames: string[],
+  /** Set when the problem was opened from a contest. */
+  contestId: string | null,
   leftTabs: (LeftTab | (string & {}))[],
   activeLeftTab: LeftTab | (string & {}),
 
@@ -46,10 +50,12 @@ type ProblemPlaygroundStoreActions = {
 export const createProblemPlaygroundStore = (initProps: Partial<ProblemPlaygroundStoreState>) => {
   const DEFAULT_PROPS: ProblemPlaygroundStoreState = {
     slug: null,
+    inputNames: [],
+    contestId: null,
     leftTabs: ['description', 'editorial', 'submissions'],
     activeLeftTab: 'description',
     showConsole: false,
-    selectedCodeLanguage: 'java',
+    selectedCodeLanguage: 'python',
     codeDraft: null,
     consoleTabs: ['testcases', 'testresults'],
     activeConsoleTab: 'testcases',

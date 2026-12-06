@@ -68,7 +68,20 @@ data class RunResult(
     val errorMessage: String? = null,
     val passedCount: Int,
     val totalCount: Int,
-    val failedTestCase: FailedTestCase? = null
+    val failedTestCase: FailedTestCase? = null,
+    /** Every testcase that ran, in order. */
+    val results: List<RunCaseResult> = emptyList()
+)
+
+/** One testcase of a run. */
+data class RunCaseResult(
+    val id: String,
+    val verdict: String,
+    val input: String,
+    val expected: String,
+    val actual: String,
+    val stdout: String,
+    val stderr: String
 )
 
 data class FailedTestCase(val input: String, val expected: String, val actual: String, val stdout: String? = null)
@@ -103,14 +116,17 @@ object RunResults {
 
     fun from(response: LanguageExecutionResponse): RunResult {
         response.compilationError?.let {
-            return RunResult("Runtime Error", response.elapsedMillis, 0.0, errorMessage = it, passedCount = 0, totalCount = 0)
+            return RunResult("Compilation Error", response.elapsedMillis, 0.0, errorMessage = it, passedCount = 0, totalCount = 0)
         }
         val cases = response.testcases
+        val results = cases.map {
+            RunCaseResult(it.testcaseId, statusOf(it.verdict), it.input, it.expected, it.actual, it.stdout, it.error ?: it.stderr)
+        }
         val failed = cases.firstOrNull { it.verdict != TestcaseVerdict.ACCEPTED }
         val passed = cases.count { it.verdict == TestcaseVerdict.ACCEPTED }
         if (failed == null) {
             return RunResult("Accepted", response.elapsedMillis, 0.0, stdout = cases.joinToString("\n") { it.stdout }.ifBlank { null },
-                passedCount = passed, totalCount = cases.size)
+                passedCount = passed, totalCount = cases.size, results = results)
         }
         return RunResult(
             status = statusOf(failed.verdict),
@@ -121,7 +137,8 @@ object RunResults {
                 ?: "Testcase ${failed.testcaseId} was not executed".takeIf { failed.verdict == TestcaseVerdict.NOT_EXECUTED },
             passedCount = passed,
             totalCount = cases.size,
-            failedTestCase = FailedTestCase(failed.input, failed.expected, failed.actual, failed.stdout.ifBlank { null })
+            failedTestCase = FailedTestCase(failed.input, failed.expected, failed.actual, failed.stdout.ifBlank { null }),
+            results = results
         )
     }
 }

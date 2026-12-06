@@ -1,20 +1,9 @@
-import PlaygroundNavbar from "./components/PlaygroundNavBar";
+import { PropsWithChildren } from "react";
 
-export default async function ({ children }) {
-  const globalTheme = "light";
+export default function ProblemLayout({ children }: PropsWithChildren) {
   return (
-    <div
-      className={`h-screen w-screen flex flex-col font-sans ${"overflow-hidden custom-minimal-scrollbar"} ${
-        globalTheme === "light" ? "global-theme-light" : ""
-      } bg-zinc-950 text-zinc-100`}
-    >
-      <PlaygroundNavbar />
-      {/* Main viewport area panel */}
-      <main
-        className={`flex-1 flex flex-col ${"overflow-hidden min-h-0"} relative`}
-      >
-        {children}
-      </main>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-zinc-950 text-zinc-100">
+      {children}
     </div>
   );
 }

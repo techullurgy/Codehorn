@@ -51,6 +51,7 @@ no_leak() { ! grep -qE 'OriginalSolution|"solutions"|"execution"|"templates"' <<
 check "problem list leaks no solutions or drivers" no_leak
 req GET /api/problems/two-sum;                  check "problem by slug"                          jq_is .slug two-sum
 check "only sample testcases are public"        jq_true '.testcases | length > 0 and all(.[]; .isSample)'
+check "the input names are published"           jq_true '.inputNames == ["nums", "target"]'
 req GET /api/problems/nope;                     check "unknown problem is 404"                   code_is 404
 req GET /api/problems/two-sum/solutions;        check "solutions are not public"                 code_is 401
 req POST /api/internal/executions/full '{}';    check "/internal is not reachable from outside"  code_is 404
@@ -61,12 +62,13 @@ req POST /api/problems '{"title":"x"}';         check "creating a problem needs 
 section "run (the Run button)"
 req POST /api/run "$(run_body two-sum python "$PY_OK")"
 check "python: reference solution passes the samples" jq_is .status Accepted
+check "python: every testcase is listed"              jq_true '(.results | length) == .totalCount and all(.results[]; .verdict == "Accepted" and .input != "" and .expected != "")'
 check "python: passed == total"                       jq_true '.passedCount == .totalCount and .totalCount > 0'
 req POST /api/run "$(run_body two-sum python "$PY_WRONG")"
 check "python: wrong code is Wrong Answer"            jq_is .status "Wrong Answer"
 check "python: the failing testcase is shown"         jq_true '.failedTestCase.input != "" and .failedTestCase.expected != "" and .failedTestCase.actual != ""'
 req POST /api/run "$(run_body two-sum python "$PY_BROKEN")"
-check "python: a syntax error is reported"            jq_true '.status == "Runtime Error" and (.errorMessage | length > 0)'
+check "python: a syntax error is reported"            jq_true '.status == "Compilation Error" and (.errorMessage | length > 0)'
 req POST /api/run "$(run_body two-sum python "$PY_OK" $'[3,2,4]\n6\n---\n[1,5,9,14]\n23')"
 check "python: custom testcases run, 2 of 2"          jq_true '.status == "Accepted" and .totalCount == 2'
 req POST /api/run "$(run_body two-sum python "$PY_OK" $'[1,2,3]')"
@@ -77,7 +79,7 @@ req POST /api/run "$(run_body two-sum java "$JAVA_OK")";       check "java: pass
 req POST /api/run "$(run_body two-sum java "$JAVA_WRONG")";    check "java: wrong answer"            jq_is .status "Wrong Answer"
 req POST /api/run "$(run_body two-sum cpp "$CPP_OK")";         check "cpp: passes"                   jq_is .status Accepted
 req POST /api/run "$(run_body two-sum cpp "$CPP_WRONG")";      check "cpp: wrong answer"             jq_is .status "Wrong Answer"
-req POST /api/run "$(run_body two-sum cpp 'int main( {')";     check "cpp: compile error is reported" jq_true '.status == "Runtime Error" and (.errorMessage | length > 0)'
+req POST /api/run "$(run_body two-sum cpp 'int main( {')";     check "cpp: compile error is reported" jq_true '.status == "Compilation Error" and (.errorMessage | length > 0)'
 req POST /api/run "$(run_body two-sum cobol "x")";             check "unknown language is a 400"     code_is 400
 req POST /api/run "$(run_body nope python "x")";               check "unknown problem is a 404"      code_is 404
 
@@ -88,7 +90,7 @@ check "accepted, in the frontend's shape"   jq_true '.status == "Accepted" and .
 req POST /api/submit "$(run_body two-sum python "$PY_WRONG")"
 check "wrong answer shows the failing case" jq_true '.status == "Wrong Answer" and .failedTestCase.input != ""'
 req POST /api/submit "$(run_body two-sum python "$PY_BROKEN")"
-check "syntax error is reported"            jq_true '.status == "Runtime Error" and (.compileError | length > 0)'
+check "syntax error is reported"            jq_true '.status == "Compilation Error" and (.compileError | length > 0)'
 req POST /api/submit "$(run_body two-sum javascript "$JS_OK")"; check "javascript accepted" jq_is .status Accepted
 req POST /api/submit "$(run_body two-sum java "$JAVA_OK")";     check "java accepted"       jq_is .status Accepted
 req POST /api/submit "$(run_body two-sum cpp "$CPP_OK")";       check "cpp accepted"        jq_is .status Accepted

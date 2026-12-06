@@ -25,6 +25,9 @@ export default ({ isDailyChallenge, problem }: DescriptionContentProps) => {
         {isDailyChallenge && (
           <div className="flex items-center space-x-2 bg-amber-500/10 border border-amber-500/25 rounded-md px-3 py-1.5 text-amber-400 max-w-max select-none animate-fade-in">
             <Trophy className="w-4 h-4 text-amber-500 animate-pulse shrink-0" />
+            <span className="text-xs font-bold" id="daily-challenge-badge">
+              Today's Daily Challenge
+            </span>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2.5">
@@ -35,7 +38,7 @@ export default ({ isDailyChallenge, problem }: DescriptionContentProps) => {
           </span>
           <span className="text-zinc-500 text-xs">•</span>
           <span className="text-zinc-400 text-xs font-medium bg-zinc-900 border border-zinc-800 px-2.5 py-0.5 rounded-md">
-            {problem.category}
+            {problem.category.join(" / ")}
           </span>
           <span className="text-zinc-500 text-xs">•</span>
           <span className="text-zinc-400 text-xs font-mono">

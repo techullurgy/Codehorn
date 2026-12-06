@@ -1,6 +1,23 @@
-import { BookOpen, ChevronRight } from "lucide-react";
+"use client";
 
-export const ProblemsTable = ({ problems }) => (
+import { getDiffColor } from "@/src/app/utils/get-diff-color";
+import { Problem } from "@/src/types/Problem";
+import { BookOpen, CheckCircle2, ChevronRight, CircleDashed } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+const StatusIcon = ({ status }: { status: Problem["status"] }) =>
+  status === "Solved" ? (
+    <CheckCircle2 className="w-4 h-4 text-emerald-500" aria-label="Solved" />
+  ) : status === "Attempted" ? (
+    <CircleDashed className="w-4 h-4 text-amber-500" aria-label="Attempted" />
+  ) : (
+    <span className="w-4 h-4" aria-label="Todo" />
+  );
+
+export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
+  const router = useRouter();
+  return (
   <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto custom-minimal-scrollbar shadow-sm">
     <div className="min-w-187.5 md:min-w-full">
       <table className="w-full text-left border-collapse" id="problems-table">
@@ -20,7 +37,7 @@ export const ProblemsTable = ({ problems }) => (
               <tr
                 key={problem.id}
                 id={`problems-row-${problem.slug}`}
-                // onClick={() => router.push(`/problems/${problem.slug}`)}
+                onClick={() => router.push(`/problems/${problem.slug}`)}
                 className="hover:bg-zinc-950/40 group cursor-pointer transition-colors duration-150 text-sm"
               >
                 {/* Status checklist icon */}
@@ -29,7 +46,7 @@ export const ProblemsTable = ({ problems }) => (
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex justify-center items-center">
-                    {/* {getStatusIcon(problem.id)} */}
+                    <StatusIcon status={problem.status} />
                   </div>
                 </td>
 
@@ -44,7 +61,11 @@ export const ProblemsTable = ({ problems }) => (
 
                 {/* Difficulty labels */}
                 <td className="py-4 px-4">
-                  {/* {getDifficultyBadge(problem.difficulty)} */}
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${getDiffColor(problem.difficulty)}`}
+                  >
+                    {problem.difficulty}
+                  </span>
                 </td>
 
                 {/* Acceptance Rate with custom styled bar */}
@@ -65,19 +86,21 @@ export const ProblemsTable = ({ problems }) => (
                 {/* Topic tag tags */}
                 <td className="py-4 px-4 text-zinc-400 text-xs">
                   <span className="bg-zinc-950 px-2 py-1 rounded border border-zinc-850 font-normal">
-                    {problem.category}
+                    {problem.category.join(" / ")}
                   </span>
                 </td>
 
                 {/* Immediate compiler links */}
                 <td className="py-4 px-5 text-center">
-                  <button
+                  <Link
+                    href={`/problems/${problem.slug}`}
                     id={`solve-btn-${problem.slug}`}
+                    onClick={(e) => e.stopPropagation()}
                     className="inline-flex items-center space-x-1 bg-zinc-950 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 px-3 py-1 rounded-lg text-xs font-medium transition-all duration-150"
                   >
                     <span>Code</span>
                     <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />
-                  </button>
+                  </Link>
                 </td>
               </tr>
             ))
@@ -92,12 +115,12 @@ export const ProblemsTable = ({ problems }) => (
                   <p className="text-zinc-400">
                     No problems found matching active queries.
                   </p>
-                  <button
-                    // onClick={resetFilters}
+                  <Link
+                    href="/problems"
                     className="text-xs text-zinc-300 underline hover:text-zinc-100"
                   >
                     Clear filters and try again
-                  </button>
+                  </Link>
                 </div>
               </td>
             </tr>
@@ -107,3 +130,4 @@ export const ProblemsTable = ({ problems }) => (
     </div>
   </div>
 );
+};

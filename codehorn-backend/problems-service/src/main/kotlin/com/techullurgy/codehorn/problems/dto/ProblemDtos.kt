@@ -71,12 +71,15 @@ data class PublicProblemDto(
     val editorial: String,
     val solutionApproaches: List<String>,
     val starterCode: Map<String, String>,
-    val testcases: List<TestCase>
+    val testcases: List<TestCase>,
+    /** Names of the values of a testcase `input`, in order (one value per line), e.g. `nums`, `target`. Empty if not judgeable. */
+    val inputNames: List<String> = emptyList()
 ) {
     companion object {
         fun from(p: Problem) = PublicProblemDto(
             p.id, p.title, p.slug, p.difficulty, p.category, p.acceptanceRate, p.description, p.examples, p.constraints,
-            p.hints, p.editorial, p.solutionApproaches, p.starterCode, p.testcases.filter { it.isSample }
+            p.hints, p.editorial, p.solutionApproaches, p.starterCode, p.testcases.filter { it.isSample },
+            p.execution?.inputNames.orEmpty()
         )
     }
 }

@@ -1,8 +1,10 @@
+import { getTodaysChallenge } from "@/src/actions/daily-challenge";
 import { getProblemBySlug } from "@/src/actions/get-problem-by-slug";
 import { ProblemPlaygroundContextProvider } from "@/src/contexts/problem-playground-context";
 import { getQueryClient } from "@/src/libs/get-query-client";
 import { Problem } from "@/src/types/Problem";
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
+import { notFound } from "next/navigation";
 import LeftPanel from "./components/LeftPanel";
 import SubmissionsContent from "./components/SubmissionsContent";
 import EditorialContent from "./components/EditorialContent";
@@ -12,11 +14,13 @@ import ResizablePanel from "../../components/ResizablePanel";
 
 type ProblemPlaygroundPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ contest?: string }>;
 };
 
 // ProblemPlaygrondPage
-export default async ({ params }: ProblemPlaygroundPageProps) => {
+export default async ({ params, searchParams }: ProblemPlaygroundPageProps) => {
   const slug = (await params).slug;
+  const contestId = (await searchParams).contest ?? null;
 
   const queryClient = getQueryClient();
 
@@ -28,15 +32,17 @@ export default async ({ params }: ProblemPlaygroundPageProps) => {
     .catch(noop);
 
   if (!problem) {
-    throw Error("No problem found");
+    notFound();
   }
+
+  const daily = await getTodaysChallenge();
 
   const LeftPanelElement = (
     <LeftPanel
       descriptionElement={
-        <DescriptionContent isDailyChallenge={false} problem={problem} />
+        <DescriptionContent isDailyChallenge={daily?.problemSlug === slug} problem={problem} />
       }
-      editorialElement={<EditorialContent editorial={"Editorial"} />}
+      editorialElement={<EditorialContent editorial={problem.editorial} />}
       submissionsElement={<SubmissionsContent />}
     />
   );
@@ -49,6 +55,8 @@ export default async ({ params }: ProblemPlaygroundPageProps) => {
         <ProblemPlaygroundContextProvider
           slug={slug}
           testcases={problem.testcases}
+          inputNames={problem.inputNames}
+          contestId={contestId}
         >
           <div
             className="flex-1 min-h-0 bg-zinc-950 overflow-hidden"

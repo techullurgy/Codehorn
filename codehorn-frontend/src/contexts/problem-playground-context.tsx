@@ -15,16 +15,22 @@ export const ProblemPlaygroundContext = createContext<
 type ProblemPlaygroundContextProviderProps = {
   slug: string;
   testcases: ProblemTestCase[];
+  inputNames: string[];
+  contestId?: string | null;
 } & PropsWithChildren;
 
 export const ProblemPlaygroundContextProvider = ({
   children,
   slug,
   testcases,
+  inputNames,
+  contestId = null,
 }: ProblemPlaygroundContextProviderProps) => {
   const [store] = useState<StoreApi<ProblemPlaygroundStore>>(() =>
     createProblemPlaygroundStore({
       slug,
+      inputNames,
+      contestId,
       testcases,
       originalTestcasesCount: testcases.length,
     }),

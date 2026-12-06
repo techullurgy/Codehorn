@@ -1,25 +1,25 @@
-import { runUserCodeForSubmission } from "@/src/actions/run-user-code";
+import { runUserCode as runUserCodeAction } from "@/src/actions/run-user-code";
 import { useProblemPlaygroundStore } from "@/src/store/hooks/use-problem-playground-store";
-import { TestcaseResult } from "@/src/types/Submission";
-import {
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { RunOutcome } from "@/src/types/Submission";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { Play } from "lucide-react";
 
 export const RunCodeButton = () => {
   const slug = useProblemPlaygroundStore((state) => state.slug);
   const testcases = useProblemPlaygroundStore((state) => state.testcases);
+  const inputNames = useProblemPlaygroundStore((state) => state.inputNames);
+  const language = useProblemPlaygroundStore(
+    (state) => state.selectedCodeLanguage,
+  );
+  const code = useProblemPlaygroundStore((state) => state.codeDraft);
   const switchToConsoleTab = useProblemPlaygroundStore(
     (state) => state.switchToConsoleTab,
   );
 
-  const { mutate: runUserCode, isPending: isRunning } = useMutation<
-    TestcaseResult[]
-  >({
+  const { mutate: runUserCode, isPending: isRunning } = useMutation<RunOutcome>({
     mutationKey: ["problem", slug, "run-code"],
-    mutationFn: async () => runUserCodeForSubmission(testcases),
+    mutationFn: async () =>
+      runUserCodeAction({ slug, language, code: code ?? "", testcases, inputNames }),
     onMutate: () => {
       switchToConsoleTab("testresults");
     },

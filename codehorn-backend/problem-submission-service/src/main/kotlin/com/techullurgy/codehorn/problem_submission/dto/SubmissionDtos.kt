@@ -19,6 +19,9 @@ data class SubmissionDto(
     val userId: String,
     val problemSlug: String,
     val language: Language,
+    val code: String,
+    /** How long judging took in milliseconds. */
+    val elapsedMillis: Long,
     /** DAILY_CHALLENGE | CONTEST | PAST_CONTEST | NORMAL */
     val kind: SubmissionKind,
     val contestId: String?,
@@ -37,6 +40,8 @@ data class SubmissionDto(
             userId = s.userId,
             problemSlug = s.problemSlug,
             language = s.language,
+            code = s.code,
+            elapsedMillis = s.elapsedMillis,
             kind = s.kind,
             contestId = s.contestId,
             status = s.status,

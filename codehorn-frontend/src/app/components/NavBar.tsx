@@ -1,23 +1,28 @@
-import { Flame, Library, Terminal, Trophy } from "lucide-react";
+import { Flame, Library, Trophy } from "lucide-react";
 import Link from "next/link";
-import { fetchTotalProblemsCount } from "../../../../actions/fetch-total-problems-count";
-import { fetchUserDashboard } from "../../../../actions/fetch-user-dashboard";
-import { ThemeSwitcher } from "../../../../components/ThemeSwitcher";
+import { getSession } from "../../actions/auth";
+import { fetchTotalProblemsCount } from "../../actions/fetch-total-problems-count";
+import { fetchUserDashboard } from "../../actions/fetch-user-dashboard";
+import { ThemeSwitcher } from "../../components/ThemeSwitcher";
+import { LogoutButton } from "./LogoutButton";
 
-export default async function PlaygroundNavbar() {
-  let userId: string = null;
+export default async function NavBar() {
+  const session = await getSession();
 
-  const { easySolvedCount, mediumSolvedCount, hardSolvedCount, streakPoints } =
-    await fetchUserDashboard(userId);
-
-  const totalProblems = fetchTotalProblemsCount();
+  const [
+    { easySolvedCount, mediumSolvedCount, hardSolvedCount, streakPoints },
+    totalProblems,
+  ] = await Promise.all([
+    fetchUserDashboard(null),
+    fetchTotalProblemsCount(),
+  ]);
 
   return (
     <header className="bg-zinc-950 border-b border-zinc-800 text-zinc-100 px-6 h-14 flex items-center justify-between select-none z-30 shrink-0">
       {/* Brand Logo & Tab Links */}
       <div className="flex items-center space-x-8">
         <Link
-          href="/"
+          href="/problems"
           className="flex items-center space-x-2.5 cursor-pointer group"
           id="navbar-logo"
         >
@@ -42,15 +47,6 @@ export default async function PlaygroundNavbar() {
             <span className="hidden sm:inline">Problems</span>
           </Link>
 
-          <Link
-            id="navbar-playground-tab"
-            href="/playground"
-            title="Developer Sandbox"
-            className='flex items-center space-x-2 px-3.5 py-1.5 rounded-lg font-medium text-xs transition-all duration-150 border whitespace-nowrap shrink-0 "bg-zinc-900 border-zinc-800 text-zinc-100'
-          >
-            <Terminal className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Developer Sandbox</span>
-          </Link>
         </nav>
       </div>
 
@@ -89,13 +85,47 @@ export default async function PlaygroundNavbar() {
         {/* Global Theme Adjuster */}
         <ThemeSwitcher />
 
-        {/* User profile avatar */}
-        <div className="flex items-center space-x-2 border-l border-zinc-800 pl-4 h-8">
-          <div className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-850 p-0.5 shadow-sm">
-            <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center font-semibold text-xs text-zinc-300">
-              CH
-            </div>
-          </div>
+        {/* Who is logged in */}
+        <div
+          className="flex items-center space-x-2 border-l border-zinc-800 pl-4 h-8"
+          id="navbar-account"
+        >
+          {session ? (
+            <>
+              <div
+                className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-850 p-0.5 shadow-sm"
+                title={session.email}
+              >
+                <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center font-semibold text-xs text-zinc-300">
+                  {session.username.slice(0, 2).toUpperCase()}
+                </div>
+              </div>
+              <span
+                className="hidden md:inline text-xs text-zinc-300"
+                id="navbar-username"
+              >
+                {session.username}
+              </span>
+              <LogoutButton />
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                id="navbar-login"
+                className="text-xs font-semibold text-zinc-300 hover:text-white"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/register"
+                id="navbar-register"
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-100 text-zinc-900 hover:bg-white"
+              >
+                Sign up
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

@@ -1,18 +1,27 @@
 'use server'
 
+import { backend, BackendError } from "../libs/backend"
+import { ApiRunResult, toCustomTestcases, toRunOutcome } from "../libs/adapters"
 import { ProblemTestCase } from "../types/Problem"
-import { TestcaseResult } from "../types/Submission"
+import { CodeLanguage, RunOutcome } from "../types/Submission"
 
-export const runUserCodeForSubmission: (testcases: ProblemTestCase[]) => Promise<TestcaseResult[]> = async (testcases) => {
-  await new Promise(res => setTimeout(res, 5000))
-  return testcases.map(t => (
-    {
-      verdict: 'Accepted',
-      inputs: t.inputs,
-      actual: "954",
-      expected: t.expectedOutput,
-      stderr: "",
-      stdout: ""
-    }
-  ))
+export type RunRequest = {
+  slug: string
+  language: CodeLanguage
+  code: string
+  testcases: ProblemTestCase[]
+  inputNames: string[]
+}
+
+/** The "Run" button: the code is run against the testcases shown in the console (samples plus the user's own). */
+export const runUserCode: (request: RunRequest) => Promise<RunOutcome> = async ({ slug, language, code, testcases, inputNames }) => {
+  try {
+    const result = await backend<ApiRunResult>("/api/run", {
+      method: "POST",
+      body: { problemSlug: slug, language, code, customTestcases: toCustomTestcases(testcases, inputNames) },
+    })
+    return toRunOutcome(result, inputNames)
+  } catch (e) {
+    throw new Error(e instanceof BackendError ? e.message : "Could not run the code")
+  }
 }

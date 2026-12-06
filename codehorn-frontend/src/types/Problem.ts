@@ -3,13 +3,21 @@ export interface Problem {
   title: string
   slug: string
   difficulty: ProblemDifficulty
+  /** "Algorithms / Arrays" arrives as ["Algorithms", "Arrays"] */
   category: string[]
   acceptanceRate: number
   description: string
   examples: ProblemExample[]
   constraints: string[]
   hints: string[],
+  editorial: string
+  /** Code to start from, by language (javascript, python, java, cpp). */
+  starterCode: Partial<Record<string, string>>
+  /** Names of the values of one testcase, in order (e.g. nums, target). */
+  inputNames: string[]
+  /** Todo for anonymous users. */
   status: ProblemStatus,
+  /** Only the sample testcases; the hidden ones never leave the backend. */
   testcases: ProblemTestCase[]
 }
 

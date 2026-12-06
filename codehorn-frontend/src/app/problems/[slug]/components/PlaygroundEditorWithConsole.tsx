@@ -4,7 +4,8 @@ import ResizablePanel from "@/src/app/components/ResizablePanel";
 import { RunCodeButton } from "./RunCodeButton";
 import { Terminal } from "lucide-react";
 import { useEffect } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
+import { Problem } from "@/src/types/Problem";
 import { useProblemPlaygroundStore } from "@/src/store/hooks/use-problem-playground-store";
 
 export const PlaygroundEditorWithConsole = () => {
@@ -22,10 +23,12 @@ export const PlaygroundEditorWithConsole = () => {
     (state) => state.updateCodeDraft,
   );
 
-  const { data: snippet } = useSuspenseQuery<string>({
-    queryKey: ["problem", slug, "snippet", language],
-    queryFn: async () => null,
-  });
+  // The starter code comes with the problem, which the page already put in the cache.
+  const queryClient = useQueryClient();
+  const snippet =
+    queryClient.getQueryData<Problem>(["problem", slug])?.starterCode[
+      language
+    ] ?? "";
 
   useEffect(() => {
     updateCodeDraft(snippet);

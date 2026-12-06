@@ -174,12 +174,13 @@ class HarnessEndToEndTest {
         assertEquals("Wrong Answer", wa.status)
         assertEquals(1, wa.passedCount); assertEquals(2, wa.totalCount)
         assertEquals(FailedTestCase("in-2", "[0,1]", "[1,1]", "out-2"), wa.failedTestCase)
+        assertEquals(listOf("Accepted", "Wrong Answer"), wa.results.map { it.verdict })
 
         val re = RunResults.from(LanguageExecutionResponse(testcases = listOf(outcome("1", TestcaseVerdict.RUNTIME_ERROR, error = "ZeroDivisionError"))))
         assertEquals("Runtime Error", re.status); assertEquals("ZeroDivisionError", re.errorMessage)
 
         val ce = RunResults.from(LanguageExecutionResponse(compilationError = "syntax error"))
-        assertEquals("Runtime Error", ce.status); assertEquals("syntax error", ce.errorMessage)
+        assertEquals("Compilation Error", ce.status); assertEquals("syntax error", ce.errorMessage)
         assertEquals("Time Limit Exceeded", RunResults.from(LanguageExecutionResponse(testcases = listOf(outcome("1", TestcaseVerdict.TIME_LIMIT_EXCEEDED)))).status)
     }
 

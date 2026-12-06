@@ -37,8 +37,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.21",
-    "msw": "^3.0.3",
     "tailwindcss": "^4.1.14",
-    "typescript": "~5.8.2"
+    "typescript": "^5.9.3"
   }
 }

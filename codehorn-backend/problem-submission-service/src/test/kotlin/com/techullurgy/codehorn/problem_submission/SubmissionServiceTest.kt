@@ -315,7 +315,7 @@ class SubmissionServiceTest {
     fun `statuses use the frontend's wording`() {
         assertEquals("Accepted", SubmissionService.statusOf(Verdict.ACCEPTED))
         assertEquals("Wrong Answer", SubmissionService.statusOf(Verdict.WRONG_ANSWER))
-        assertEquals("Runtime Error", SubmissionService.statusOf(Verdict.COMPILE_ERROR))
+        assertEquals("Compilation Error", SubmissionService.statusOf(Verdict.COMPILE_ERROR))
         assertEquals("Time Limit Exceeded", SubmissionService.statusOf(Verdict.TIME_LIMIT_EXCEEDED))
     }
 }

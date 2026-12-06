@@ -28,7 +28,7 @@ export default () => {
         <HelpCircle className="w-10 h-10 mx-auto text-zinc-700 mb-2 animate-pulse" />
         <p>No submissions found for this problem.</p>
         <p className="text-xs text-zinc-600 mt-1">
-          Submit your code to see records here.
+          Log in and submit your code to keep a history here.
         </p>
       </div>
     );
@@ -66,7 +66,7 @@ export default () => {
           <div className="flex items-center space-x-4">
             <div className="text-right text-xs font-mono space-y-0.5">
               <div className="text-zinc-300">{submission.runtime} ms</div>
-              <div className="text-zinc-500">{submission.memory} MB</div>
+              <div className="text-zinc-500">{submission.memory > 0 ? `${submission.memory} MB` : "—"}</div>
             </div>
             <div className="text-zinc-500 group-hover:text-amber-500 text-xs font-semibold">
               View Code

@@ -20,7 +20,6 @@ export const CodeLanguageSelector = () => {
         <option value="javascript">JavaScript</option>
         <option value="python">Python 3</option>
         <option value="cpp">C++ (Gcc)</option>
-        <option value="c">C (Gcc)</option>
         <option value="java">Java 25</option>
       </select>
     </div>

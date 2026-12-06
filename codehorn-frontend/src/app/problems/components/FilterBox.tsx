@@ -1,12 +1,41 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Filter, RotateCcw, Search, Zap } from "lucide-react";
+
+type FilterBoxProps = {
+  categories: string[];
+  filterCategory?: string;
+  query?: string;
+  status?: string;
+  difficulty?: string;
+};
 
 export const FilterBox = ({
   categories,
-  filterCategory,
-  query,
-  status,
-  difficulty,
-}) => (
+  filterCategory = "All",
+  query = "",
+  status = "All",
+  difficulty = "All",
+}: FilterBoxProps) => {
+  const router = useRouter();
+  const pathname = usePathname();
+  const current = useSearchParams();
+  const [text, setText] = useState(query);
+  useEffect(() => setText(query), [query]);
+
+  /** Changing any filter goes back to the first page. */
+  const apply = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(current.toString());
+    next.delete("page");
+    Object.entries(changes).forEach(([k, v]) =>
+      v && v !== "All" ? next.set(k, v) : next.delete(k),
+    );
+    router.push(`${pathname}${next.size ? `?${next}` : ""}`);
+  };
+
+  return (
   <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 mb-6">
     <div className="flex flex-col lg:flex-row gap-4 justify-between items-stretch">
       {/* Text Input Search */}
@@ -17,8 +46,10 @@ export const FilterBox = ({
         <input
           type="text"
           id="problem-search-input"
-          value={query}
-          // onChange={(e) => setFilterSearch(e.target.value)}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && apply({ query: text.trim() })}
+          onBlur={() => text.trim() !== query && apply({ query: text.trim() })}
           placeholder="Search problems by title, keywords, or topics..."
           className="w-full bg-zinc-950 border border-zinc-800 rounded-lg py-2 pl-10 pr-4 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700/80 transition-all duration-150 font-sans"
         />
@@ -32,7 +63,7 @@ export const FilterBox = ({
           <select
             id="problem-difficulty-filter"
             value={difficulty}
-            // onChange={(e) => setFilterDifficulty(e.target.value as any)}
+            onChange={(e) => apply({ difficulty: e.target.value })}
             className="bg-transparent text-xs text-zinc-300 font-medium focus:outline-none cursor-pointer"
           >
             <option value="All" className="bg-zinc-950 text-zinc-300">
@@ -56,7 +87,7 @@ export const FilterBox = ({
           <select
             id="problem-status-filter"
             value={status}
-            // onChange={(e) => setFilterStatus(e.target.value as any)}
+            onChange={(e) => apply({ status: e.target.value })}
             className="bg-transparent text-xs text-zinc-300 font-medium focus:outline-none cursor-pointer"
           >
             <option value="All" className="bg-zinc-950">
@@ -77,7 +108,7 @@ export const FilterBox = ({
         {/* Reset Filters button */}
         <button
           id="problem-reset-filters-btn"
-          // onClick={resetFilters}
+          onClick={() => router.push(pathname)}
           className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-zinc-800 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-950 text-xs font-semibold transition-colors duration-150"
           title="Reset query filters"
         >
@@ -96,7 +127,7 @@ export const FilterBox = ({
         <button
           key={category}
           id={`topic-tag-${category.toLowerCase().replace(/\s+/g, "-")}`}
-          // onClick={() => setFilterCategory(category)}
+          onClick={() => apply({ category })}
           className={`px-3 py-1 rounded-full text-[11px] font-medium transition-all duration-150 shrink-0 border ${
             category === filterCategory
               ? "bg-zinc-800 text-zinc-100 border-zinc-700"
@@ -109,3 +140,4 @@ export const FilterBox = ({
     </div>
   </div>
 );
+};
