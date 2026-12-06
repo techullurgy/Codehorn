@@ -52,13 +52,13 @@ class DailyChallengeServiceTest {
     }
 
     @Test
-    fun `future challenges are hidden from users but visible to admins`() {
+    fun `future challenges are hidden from users but visible through the admin view`() {
         val tomorrow = today.plusDays(1)
         schedule(tomorrow, "secret")
         assertThrows<NotFoundException> { f.service.forDate(tomorrow, user("u1")) }
-        assertThrows<NotFoundException> { f.service.forDate(tomorrow, Caller.of(null, null)) }
-        assertEquals("secret", f.service.forDate(tomorrow, ADMIN).problemSlug)
-        assertThrows<NotFoundException> { f.service.forDate(today.plusDays(2), ADMIN) } // unscheduled
+        assertThrows<NotFoundException> { f.service.forDate(tomorrow, Caller.of(null)) }
+        assertEquals("secret", f.service.forDateAsAdmin(tomorrow, ADMIN).problemSlug)
+        assertThrows<NotFoundException> { f.service.forDateAsAdmin(today.plusDays(2), ADMIN) } // unscheduled
     }
 
     @Test
@@ -73,7 +73,6 @@ class DailyChallengeServiceTest {
 
     @Test
     fun `scheduling rules`() {
-        assertThrows<ForbiddenException> { f.service.schedule(user("u1"), today.plusDays(1), ScheduleRequest("x")) }
         assertThrows<BadRequestException> { schedule(today.plusDays(1), " ") }
         // past
         assertThrows<ConflictException> { schedule(today.minusDays(1), "x") }
@@ -83,15 +82,15 @@ class DailyChallengeServiceTest {
         // future days can be replaced
         schedule(today.plusDays(1), "a")
         schedule(today.plusDays(1), "b")
-        assertEquals("b", f.service.forDate(today.plusDays(1), ADMIN).problemSlug)
+        assertEquals("b", f.service.forDateAsAdmin(today.plusDays(1), ADMIN).problemSlug)
         // a problem can only be the daily challenge once
         val e = assertThrows<ConflictException> { schedule(today.plusDays(2), "b") }
         assertEquals("PROBLEM_ALREADY_USED", e.code)
         schedule(today.plusDays(1), "b") // re-saving the same day is fine
         // unschedule
-        f.service.unschedule(ADMIN, today.plusDays(1))
-        assertThrows<NotFoundException> { f.service.forDate(today.plusDays(1), ADMIN) }
-        assertThrows<ConflictException> { f.service.unschedule(ADMIN, today) }
+        f.service.unschedule(today.plusDays(1))
+        assertThrows<NotFoundException> { f.service.forDateAsAdmin(today.plusDays(1), ADMIN) }
+        assertThrows<ConflictException> { f.service.unschedule(today) }
     }
 
     @Test
@@ -108,14 +107,14 @@ class DailyChallengeServiceTest {
         assertEquals(true, dto.completed)
         assertEquals(10, dto.pointsAwarded)
         assertEquals(false, f.service.today(user("u2")).completed)
-        assertNull(f.service.today(Caller.of(null, null)).completed)
+        assertNull(f.service.today(Caller.of(null)).completed)
     }
 
     @Test
     fun `submissions that do not count`() {
         val slug = f.service.today(user("u1")).problemSlug
         // wrong answer
-        val wa = f.service.recordSubmission(SERVICE, DailySubmissionRequest("u1", slug, accepted = false))
+        val wa = f.service.recordSubmission(DailySubmissionRequest("u1", slug, accepted = false))
         assertEquals("NOT_ACCEPTED", wa.result)
         // another problem
         assertEquals("NOT_DAILY_CHALLENGE", f.solve("u1", "something-else").result)
@@ -125,12 +124,9 @@ class DailyChallengeServiceTest {
         assertFalse(again.counted)
         assertEquals("ALREADY_COMPLETED", again.result)
         assertEquals(10, again.stats!!.totalPoints) // not paid twice
-        // permissions & time
-        assertThrows<ForbiddenException> {
-            f.service.recordSubmission(user("u1"), DailySubmissionRequest("u1", slug, true))
-        }
+        // time
         assertThrows<BadRequestException> {
-            f.service.recordSubmission(SERVICE, DailySubmissionRequest("u1", slug, true, NOON.plusSeconds(5)))
+            f.service.recordSubmission(DailySubmissionRequest("u1", slug, true, NOON.plusSeconds(5)))
         }
     }
 
@@ -201,7 +197,7 @@ class DailyChallengeServiceTest {
         val casual = f.service.calendar(YearMonth.of(2030, 2), user("casual"))
         assertEquals(false, casual.monthlyBadgeEarned)
 
-        val anon = f.service.calendar(YearMonth.of(2030, 2), Caller.of(null, null))
+        val anon = f.service.calendar(YearMonth.of(2030, 2), Caller.of(null))
         assertEquals(28, anon.days.size)
         assertNull(anon.monthlyBadgeEarned)
 

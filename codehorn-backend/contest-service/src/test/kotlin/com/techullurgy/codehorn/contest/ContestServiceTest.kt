@@ -20,16 +20,8 @@ class ContestServiceTest {
         assertEquals(T0.minus(Duration.ofMinutes(15)), c.registrationClosesAt)
         assertEquals(T0.plus(Duration.ofMinutes(90)), c.endTime)
         assertEquals(4, c.problemCount)
-        assertEquals(listOf("a", "b", "c", "d"), c.problems.map { it.problemSlug }) // admin sees them
-    }
-
-    @Test
-    fun `only admins can create or cancel contests`() {
-        val req = com.techullurgy.codehorn.contest.dto.CreateContestRequest("x", "", T0, 60, f.problems("a"))
-        assertThrows<ForbiddenException> { f.contests.create(user("u1"), req) }
-        assertThrows<UnauthorizedException> { f.contests.create(Caller.of(null, "ADMIN"), req) }
-        val c = f.newContest()
-        assertThrows<ForbiddenException> { f.contests.cancel(user("u1"), c.id) }
+        assertEquals(listOf("a", "b", "c", "d"), c.problems.map { it.problemSlug }) // admin view shows them
+        assertEquals(emptyList(), f.contests.get(c.id, user("u1")).problems)           // users do not, yet
     }
 
     @Test
@@ -56,7 +48,7 @@ class ContestServiceTest {
     @Test
     fun `registration requires a user`() {
         val c = f.newContest()
-        assertThrows<UnauthorizedException> { f.contests.register(Caller.of(null, null), c.id, null) }
+        assertThrows<UnauthorizedException> { f.contests.register(Caller.of(null), c.id, null) }
     }
 
     @Test

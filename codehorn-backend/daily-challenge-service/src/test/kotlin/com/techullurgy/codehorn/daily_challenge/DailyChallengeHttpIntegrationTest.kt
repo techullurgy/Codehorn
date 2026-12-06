@@ -46,16 +46,15 @@ class DailyChallengeHttpIntegrationTest {
         return res.statusCode() to res.body().takeIf { it.isNotBlank() }?.let { json.readTree(it) }
     }
 
-    private val admin = arrayOf("X-User-Id", "admin", "X-User-Role", "ADMIN")
-    private val service = arrayOf("X-User-Role", "SERVICE")
+    private val admin = arrayOf("X-User-Id", "admin")
     private fun asUser(id: String) = arrayOf("X-User-Id", id)
 
     @Test
     fun `daily challenge over http`() {
         // admin curates tomorrow; users cannot see it yet
-        assertEquals(403, call("PUT", "/2030-06-16", """{"problemSlug":"next-up"}""", *asUser("u1")).first)
-        assertEquals(200, call("PUT", "/2030-06-16", """{"problemSlug":"next-up"}""", *admin).first)
+        assertEquals(200, call("PUT", "/admin/2030-06-16", """{"problemSlug":"next-up"}""", *admin).first)
         assertEquals(404, call("GET", "/2030-06-16", null, *asUser("u1")).first)
+        assertEquals("next-up", call("GET", "/admin/2030-06-16", null, *admin).second!!["problemSlug"].asString())
         assertEquals(400, call("GET", "/not-a-date").first)
 
         // today's problem (fallback), reachable under every prefix
@@ -69,8 +68,7 @@ class DailyChallengeHttpIntegrationTest {
         assertEquals(200, call("GET", "/api/daily-challenge/today").first)
 
         // the submission service reports an accepted solve
-        assertEquals(403, call("POST", "/submissions", """{"userId":"u1","problemSlug":"$slug","accepted":true}""", *asUser("u1")).first)
-        val (sub, subBody) = call("POST", "/submissions", """{"userId":"u1","problemSlug":"$slug","accepted":true}""", *service)
+        val (sub, subBody) = call("POST", "/internal/submissions", """{"userId":"u1","problemSlug":"$slug","accepted":true}""")
         assertEquals(200, sub)
         assertEquals("COMPLETED", subBody!!["result"].asString())
         assertEquals(1, subBody["stats"]["currentStreak"].asInt())

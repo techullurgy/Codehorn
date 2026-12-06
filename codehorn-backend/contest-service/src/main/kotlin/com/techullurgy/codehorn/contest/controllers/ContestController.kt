@@ -11,65 +11,42 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 
-/** Mounted at `/`, `/contests` and `/api/contests` (the gateway strips the leading `/contest` segment, so the public URL is e.g. `/contest/{id}`). */
+/**
+ * Public contest APIs. Mounted at `/`, `/contests` and `/api/contests` (the gateway strips the leading `/contest`
+ * segment, so the public URL is e.g. `/contest/{id}`).
+ */
 @RestController
 @RequestMapping("", "/contests", "/api/contests")
 class ContestController(
     private val contests: ContestService,
     private val leaderboard: LeaderboardService
 ) {
-    // --- admin: queue up a contest ---
-
-    @PostMapping
-    fun create(
-        @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
-        @RequestBody request: CreateContestRequest
-    ): ResponseEntity<ContestDetailDto> =
-        ResponseEntity.status(HttpStatus.CREATED).body(contests.create(Caller.of(userId, role), request))
-
-    @DeleteMapping("/{id}")
-    fun cancel(
-        @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
-        @PathVariable id: String
-    ): ContestDetailDto = contests.cancel(Caller.of(userId, role), id)
-
-    // --- contest page ---
-
-    @GetMapping
+    @GetMapping("", "/")
     fun list(@RequestParam(required = false) status: ContestStatus?): List<ContestSummaryDto> = contests.list(status)
 
     @GetMapping("/{id}")
     fun get(
         @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
         @PathVariable id: String
-    ): ContestDetailDto = contests.get(id, Caller.of(userId, role))
+    ): ContestDetailDto = contests.get(id, Caller.of(userId))
 
     /** Registered + attending (live) counts. */
     @GetMapping("/{id}/stats")
     fun stats(@PathVariable id: String): ContestStatsDto = contests.stats(id)
 
-    // --- registration ---
-
     @PostMapping("/{id}/register")
     fun register(
         @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
         @PathVariable id: String,
         @RequestBody(required = false) body: RegisterRequest?
     ): ResponseEntity<ContestDetailDto> =
-        ResponseEntity.status(HttpStatus.CREATED).body(contests.register(Caller.of(userId, role), id, body?.displayName))
+        ResponseEntity.status(HttpStatus.CREATED).body(contests.register(Caller.of(userId), id, body?.displayName))
 
     @DeleteMapping("/{id}/register")
     fun unregister(
         @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
         @PathVariable id: String
-    ): ContestDetailDto = contests.unregister(Caller.of(userId, role), id)
-
-    // --- leaderboard ---
+    ): ContestDetailDto = contests.unregister(Caller.of(userId), id)
 
     @GetMapping("/{id}/leaderboard")
     fun leaderboard(
@@ -89,14 +66,47 @@ class ContestController(
         @RequestParam(name = "userId", required = false) userIdParam: String?,
         @PathVariable id: String
     ): SseEmitter = leaderboard.stream(id, (userIdHeader ?: userIdParam)?.trim()?.takeIf { it.isNotEmpty() })
+}
 
-    // --- internal: submission services report judged contest submissions here ---
+/** Admin APIs. Authorization is auth-service's job: it must only let admins through the `/admin` prefix. */
+@RestController
+@RequestMapping("/admin/contests", "/api/admin/contests")
+class ContestAdminController(private val contests: ContestService) {
 
+    /** Queue up a new contest. */
+    @PostMapping
+    fun create(
+        @RequestHeader("X-User-Id", required = false) userId: String?,
+        @RequestBody request: CreateContestRequest
+    ): ResponseEntity<ContestDetailDto> =
+        ResponseEntity.status(HttpStatus.CREATED).body(contests.create(Caller.of(userId), request))
+
+    /** Includes the problems even before the contest is live. */
+    @GetMapping("/{id}")
+    fun get(
+        @RequestHeader("X-User-Id", required = false) userId: String?,
+        @PathVariable id: String
+    ): ContestDetailDto = contests.getForAdmin(id, Caller.of(userId))
+
+    @DeleteMapping("/{id}")
+    fun cancel(
+        @RequestHeader("X-User-Id", required = false) userId: String?,
+        @PathVariable id: String
+    ): ContestDetailDto = contests.cancel(Caller.of(userId), id)
+}
+
+/**
+ * Service-to-service API for problem-submission-service. Must NOT be routed by the gateway;
+ * only other services should reach the `/internal` prefix.
+ */
+@RestController
+@RequestMapping("/internal/contests", "/api/internal/contests")
+class ContestInternalController(private val leaderboard: LeaderboardService) {
+
+    /** A judged contest submission. */
     @PostMapping("/{id}/submissions")
     fun submission(
-        @RequestHeader("X-User-Id", required = false) userId: String?,
-        @RequestHeader("X-User-Role", required = false) role: String?,
         @PathVariable id: String,
         @RequestBody request: ContestSubmissionRequest
-    ): ContestSubmissionResponse = leaderboard.recordSubmission(Caller.of(userId, role), id, request)
+    ): ContestSubmissionResponse = leaderboard.recordSubmission(id, request)
 }

@@ -54,8 +54,7 @@ class ContestHttpIntegrationTest {
         return res.statusCode() to res.body().takeIf { it.isNotBlank() }?.let { json.readTree(it) }
     }
 
-    private val admin = arrayOf("X-User-Id", "admin", "X-User-Role", "ADMIN")
-    private val service = arrayOf("X-User-Role", "SERVICE")
+    private val admin = arrayOf("X-User-Id", "admin")
     private fun asUser(id: String) = arrayOf("X-User-Id", id)
 
     /** Minimal SSE client: collects (eventName, data) pairs on a queue. */
@@ -102,9 +101,7 @@ class ContestHttpIntegrationTest {
         val create = """{"title":"Weekly 1","description":"d","startTime":"$T0","durationMinutes":90,
             "problems":[{"problemSlug":"a","points":100},{"problemSlug":"b","points":100},
                         {"problemSlug":"c","points":100},{"problemSlug":"d","points":100}]}"""
-        val (userCreate, _) = call("POST", "/contests", create, *asUser("someone"))
-        assertEquals(403, userCreate)
-        val (created, body) = call("POST", "/contests", create, *admin)
+        val (created, body) = call("POST", "/admin/contests", create, *admin)
         assertEquals(201, created)
         val id = body!!["id"].asString()
         assertEquals("REGISTRATION_OPEN", body["status"].asString())
@@ -147,8 +144,8 @@ class ContestHttpIntegrationTest {
         // 6) a judged submission is streamed live
         clock.advance(Duration.ofMinutes(4))
         val (sub, subBody) = call(
-            "POST", "/contests/$id/submissions",
-            """{"userId":"alice","problemSlug":"a","accepted":true}""", *service
+            "POST", "/internal/contests/$id/submissions",
+            """{"userId":"alice","problemSlug":"a","accepted":true}"""
         )
         assertEquals(200, sub)
         assertTrue(subBody!!["counted"].asBoolean())
@@ -166,8 +163,8 @@ class ContestHttpIntegrationTest {
         val bobStream = openStream("/contests/$id/leaderboard/stream?userId=bob")
         bobStream.next("stats") { it["attendingCount"].asInt() == 2 }
         clock.advance(Duration.ofMinutes(1))
-        call("POST", "/contests/$id/submissions", """{"userId":"bob","problemSlug":"a","accepted":true}""", *service)
-        call("POST", "/contests/$id/submissions", """{"userId":"bob","problemSlug":"b","accepted":true}""", *service)
+        call("POST", "/internal/contests/$id/submissions", """{"userId":"bob","problemSlug":"a","accepted":true}""")
+        call("POST", "/internal/contests/$id/submissions", """{"userId":"bob","problemSlug":"b","accepted":true}""")
         val bobUpdate = bobStream.next("leaderboard") { it["leaderboard"]["entries"].size() == 2 && it["me"]["score"].asInt() == 200 }
         assertEquals("bob", bobUpdate["leaderboard"]["entries"][0]["userId"].asString())
         assertEquals(1, bobUpdate["me"]["rank"].asInt())
@@ -178,9 +175,12 @@ class ContestHttpIntegrationTest {
         val ids: List<String> = (0 until entries.size()).map { entries[it]["userId"].asString() }
         assertEquals(listOf("bob", "alice"), ids)
 
-        // internal endpoint is not open to normal users
-        assertEquals(403, call("POST", "/contests/$id/submissions",
-            """{"userId":"alice","problemSlug":"b","accepted":true}""", *asUser("alice")).first)
+        // an unregistered user cannot score
+        assertEquals(409, call("POST", "/internal/contests/$id/submissions",
+            """{"userId":"mallory","problemSlug":"b","accepted":true}""").first)
+
+        // admin view shows the problems regardless of the status
+        assertEquals(4, call("GET", "/admin/contests/$id", null, *admin).second!!["problems"].size())
 
         // 7) when viewers disconnect, attending drops (detected on the next stats push)
         streams.forEach { it.close() }

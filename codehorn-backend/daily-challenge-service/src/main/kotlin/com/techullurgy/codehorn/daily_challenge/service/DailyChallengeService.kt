@@ -38,21 +38,21 @@ class DailyChallengeService(
 
     fun forDate(date: LocalDate, caller: Caller): DailyChallengeDto {
         val today = today()
-        if (date.isAfter(today)) {
-            // Future challenges are secret until their day.
-            val scheduled = repository.findByDate(date)
-            if (!caller.isAdmin || scheduled == null) throw notFound(date)
-            return toDto(scheduled, caller)
-        }
+        // Future challenges are secret until their day.
+        if (date.isAfter(today)) throw notFound(date)
         val challenge = if (date == today) ensureAssigned(date) else repository.findByDate(date)
         return toDto(challenge ?: throw notFound(date), caller)
     }
 
+    /** Admin view: also shows days that are scheduled but not released yet. */
+    fun forDateAsAdmin(date: LocalDate, caller: Caller): DailyChallengeDto =
+        toDto(repository.findByDate(date) ?: throw notFound(date), caller)
+
     fun calendar(month: YearMonth, caller: Caller): CalendarDto {
         val today = today()
-        val last = if (caller.isAdmin) month.atEndOfMonth() else minOf(month.atEndOfMonth(), today)
+        val last = minOf(month.atEndOfMonth(), today)
         val first = month.atDay(1)
-        if (month.atDay(1).isAfter(today) && !caller.isAdmin) throw notFound(first)
+        if (first.isAfter(today)) throw notFound(first)
 
         val challenges = if (last.isBefore(first)) emptyList() else repository.findBetween(first, last)
         val completed = caller.userId?.let { completedDates(it) }
@@ -71,11 +71,10 @@ class DailyChallengeService(
 
     fun stats(caller: Caller): DailyChallengeStatsDto = statsFor(caller.requireUser())
 
-    // ---- admin ------------------------------------------------------------------------------
+    // ---- admin (reached through the /admin prefix only; authorization is auth-service's job) ----
 
     /** Schedules (or replaces) the challenge of a day that has not been released yet. */
     fun schedule(caller: Caller, date: LocalDate, request: ScheduleRequest): DailyChallengeDto {
-        caller.requireAdmin()
         val slug = request.problemSlug.trim()
         if (slug.isEmpty()) throw BadRequestException("INVALID_PROBLEM", "problemSlug must not be blank")
         ensureNotReleased(date)
@@ -88,8 +87,7 @@ class DailyChallengeService(
         return toDto(repository.save(DailyChallenge(date, slug, AssignmentSource.ADMIN, clock.instant())), caller)
     }
 
-    fun unschedule(caller: Caller, date: LocalDate) {
-        caller.requireAdmin()
+    fun unschedule(date: LocalDate) {
         ensureNotReleased(date)
         if (!repository.delete(date)) throw notFound(date)
     }
@@ -97,8 +95,7 @@ class DailyChallengeService(
     // ---- submissions ------------------------------------------------------------------------
 
     /** Entry point for the submission services: report a judged submission. */
-    fun recordSubmission(caller: Caller, request: DailySubmissionRequest): DailySubmissionResponse {
-        caller.requireServiceOrAdmin()
+    fun recordSubmission(request: DailySubmissionRequest): DailySubmissionResponse {
         val now = clock.instant()
         val at = request.submittedAt ?: now
         if (at.isAfter(now)) throw BadRequestException("INVALID_SUBMISSION_TIME", "submittedAt is in the future")

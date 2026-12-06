@@ -42,8 +42,7 @@ class LeaderboardService(
     private val boards = ConcurrentHashMap<String, Board>()
 
     /** Entry point for the submission services: report a judged submission for a contest problem. */
-    fun recordSubmission(caller: Caller, contestId: String, request: ContestSubmissionRequest): ContestSubmissionResponse {
-        caller.requireServiceOrAdmin()
+    fun recordSubmission(contestId: String, request: ContestSubmissionRequest): ContestSubmissionResponse {
         val contest = contests.require(contestId)
         val now = clock.instant()
         val at = request.submittedAt ?: now
@@ -57,7 +56,7 @@ class LeaderboardService(
             throw BadRequestException("PROBLEM_NOT_IN_CONTEST", "${request.problemSlug} is not part of this contest")
         }
         val registration = repository.findRegistration(contestId, request.userId)
-            ?: throw ForbiddenException("NOT_REGISTERED", "${request.userId} is not registered for this contest")
+            ?: throw ConflictException("NOT_REGISTERED", "${request.userId} is not registered for this contest")
 
         val board = boards.computeIfAbsent(contestId) { Board() }
         synchronized(board) {

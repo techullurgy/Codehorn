@@ -21,11 +21,11 @@ class ContestService(
     private val props: ContestProperties,
     private val clock: Clock
 ) {
-    // ---- admin ------------------------------------------------------------------------------
+    // ---- admin (reached through /admin/** only; authorization is auth-service's job) ---------
 
     /** Admin queues up a new contest. */
     fun create(caller: Caller, request: CreateContestRequest): ContestDetailDto {
-        val adminId = caller.requireAdmin()
+        val adminId = caller.userId ?: "unknown"
         val now = clock.instant()
 
         if (request.title.isBlank()) bad("INVALID_TITLE", "Title must not be blank")
@@ -65,19 +65,18 @@ class ContestService(
                 createdAt = now
             )
         )
-        return detail(contest, caller)
+        return detail(contest, caller, forAdmin = true)
     }
 
     /** Cancels a contest that has not started yet. */
     fun cancel(caller: Caller, id: String): ContestDetailDto {
-        caller.requireAdmin()
         val contest = require(id)
         val status = contest.statusAt(clock.instant())
-        if (status == ContestStatus.CANCELLED) return detail(contest, caller)
+        if (status == ContestStatus.CANCELLED) return detail(contest, caller, forAdmin = true)
         if (status == ContestStatus.LIVE || status == ContestStatus.ENDED) {
             throw ConflictException("CONTEST_STARTED", "A contest that has started cannot be cancelled")
         }
-        return detail(repository.save(contest.copy(cancelled = true)), caller)
+        return detail(repository.save(contest.copy(cancelled = true)), caller, forAdmin = true)
     }
 
     // ---- reads ------------------------------------------------------------------------------
@@ -91,6 +90,9 @@ class ContestService(
     }
 
     fun get(id: String, caller: Caller): ContestDetailDto = detail(require(id), caller)
+
+    /** Admin view: includes the problems before the contest is live. */
+    fun getForAdmin(id: String, caller: Caller): ContestDetailDto = detail(require(id), caller, forAdmin = true)
 
     fun stats(id: String): ContestStatsDto = stats(require(id))
 
@@ -167,10 +169,10 @@ class ContestService(
         attendingCount = attendingCount(contest.id)
     )
 
-    private fun detail(contest: Contest, caller: Caller): ContestDetailDto {
+    private fun detail(contest: Contest, caller: Caller, forAdmin: Boolean = false): ContestDetailDto {
         val now = clock.instant()
         val status = contest.statusAt(now)
-        val problemsVisible = caller.isAdmin || status == ContestStatus.LIVE || status == ContestStatus.ENDED
+        val problemsVisible = forAdmin || status == ContestStatus.LIVE || status == ContestStatus.ENDED
         return ContestDetailDto(
             id = contest.id,
             title = contest.title,

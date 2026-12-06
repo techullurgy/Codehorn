@@ -10,7 +10,6 @@ open class DailyChallengeException(val status: HttpStatus, val code: String, mes
 class NotFoundException(code: String, message: String) : DailyChallengeException(HttpStatus.NOT_FOUND, code, message)
 class BadRequestException(code: String, message: String) : DailyChallengeException(HttpStatus.BAD_REQUEST, code, message)
 class ConflictException(code: String, message: String) : DailyChallengeException(HttpStatus.CONFLICT, code, message)
-class ForbiddenException(code: String, message: String) : DailyChallengeException(HttpStatus.FORBIDDEN, code, message)
 class UnauthorizedException(message: String) : DailyChallengeException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", message)
 
 data class ErrorResponse(val code: String, val message: String)

@@ -10,7 +10,6 @@ open class ContestException(val status: HttpStatus, val code: String, message: S
 class NotFoundException(code: String, message: String) : ContestException(HttpStatus.NOT_FOUND, code, message)
 class BadRequestException(code: String, message: String) : ContestException(HttpStatus.BAD_REQUEST, code, message)
 class ConflictException(code: String, message: String) : ContestException(HttpStatus.CONFLICT, code, message)
-class ForbiddenException(code: String, message: String) : ContestException(HttpStatus.FORBIDDEN, code, message)
 class UnauthorizedException(message: String) : ContestException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", message)
 
 data class ErrorResponse(val code: String, val message: String)

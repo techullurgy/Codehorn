@@ -12,7 +12,7 @@ LeetCode-style "problem of the day". A day is a **UTC calendar day**; it rolls o
 - `GET /daily-challenge/calendar?month=yyyy-MM` – the month with the caller's completion per day and
   `monthlyBadgeEarned` (every daily of a *finished* month completed).
 - `GET /daily-challenge/me/stats` – `currentStreak`, `longestStreak`, `totalCompleted`, `totalPoints`, `completedToday`.
-- Admin: `PUT /daily-challenge/{date}` `{problemSlug}` and `DELETE /daily-challenge/{date}` curate upcoming days.
+- Admin: `GET|PUT|DELETE /admin/{date}` (`PUT` takes `{problemSlug}`) curate upcoming days; `GET` also shows days that are not released yet.
   Past days and an already-released today are locked; a problem can be the daily challenge only once.
 
 ## Rules
@@ -22,11 +22,14 @@ LeetCode-style "problem of the day". A day is a **UTC calendar day**; it rolls o
 - Points per daily: `daily-challenge.points-per-challenge` (default 10, tunable — not an official LeetCode value).
 
 ## Feeding it
-`POST /daily-challenge/submissions` `{userId, problemSlug, accepted, submittedAt?}` with role `SERVICE` or `ADMIN`.
-`problem-submission-service` should call this for every judged submission (not wired yet).
+`POST /internal/submissions` `{userId, problemSlug, accepted, submittedAt?}`, called by `problem-submission-service`
+for every accepted submission of kind DAILY_CHALLENGE.
 
-## Identity (assumption until auth-service exists)
-`X-User-Id` and `X-User-Role` (`USER` | `ADMIN` | `SERVICE`) headers, to be set by the gateway/auth.
+## Auth
+There is none in this service: authentication and authorization live in **auth-service** (enforced at the gateway).
+The service only reads the user id the gateway forwards in `X-User-Id`. Auth must therefore:
+- let only admins reach the `/admin` prefix (e.g. `/daily-challenge/admin/2030-01-01`),
+- never route the `/internal` prefix publicly (it is for other services only).
 
 ## Known limits
 In-memory storage (repository interface + in-memory implementation). The fallback pool

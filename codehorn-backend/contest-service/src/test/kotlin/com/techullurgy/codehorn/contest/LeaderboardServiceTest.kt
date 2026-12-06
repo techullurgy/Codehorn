@@ -24,7 +24,7 @@ class LeaderboardServiceTest {
 
     private fun submit(user: String, slug: String, accepted: Boolean, afterMinutes: Long) {
         f.clock.set(T0.plus(Duration.ofMinutes(afterMinutes)))
-        f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest(user, slug, accepted))
+        f.leaderboard.recordSubmission(id, ContestSubmissionRequest(user, slug, accepted))
     }
 
     private fun board() = f.leaderboard.snapshot(id).entries
@@ -62,7 +62,7 @@ class LeaderboardServiceTest {
     fun `equal score and penalty share a rank`() {
         submit("alice", "a", true, 10)
         f.clock.set(T0.plus(Duration.ofMinutes(10)))
-        f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest("bob", "a", true))
+        f.leaderboard.recordSubmission(id, ContestSubmissionRequest("bob", "a", true))
         submit("carol", "a", true, 30)
 
         assertEquals(listOf(1, 1, 3), board().map { it.rank })
@@ -81,7 +81,7 @@ class LeaderboardServiceTest {
     fun `a solved problem is not counted twice`() {
         submit("alice", "a", true, 10)
         f.clock.set(T0.plus(Duration.ofMinutes(20)))
-        val again = f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest("alice", "a", true))
+        val again = f.leaderboard.recordSubmission(id, ContestSubmissionRequest("alice", "a", true))
         assertFalse(again.counted)
         assertEquals("ALREADY_SOLVED", again.result)
         assertEquals(100, board().single().score)
@@ -91,28 +91,28 @@ class LeaderboardServiceTest {
     @Test
     fun `rejects submissions that are not valid for the contest`() {
         // unregistered user
-        assertThrows<ForbiddenException> {
-            f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest("mallory", "a", true))
+        assertThrows<ConflictException> {
+            f.leaderboard.recordSubmission(id, ContestSubmissionRequest("mallory", "a", true))
         }
         // problem not in contest
         assertThrows<BadRequestException> {
-            f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest("alice", "zzz", true))
+            f.leaderboard.recordSubmission(id, ContestSubmissionRequest("alice", "zzz", true))
         }
         // before start
         assertThrows<ConflictException> {
             f.leaderboard.recordSubmission(
-                SERVICE, id, ContestSubmissionRequest("alice", "a", true, T0.minusSeconds(1))
+                id, ContestSubmissionRequest("alice", "a", true, T0.minusSeconds(1))
             )
         }
         // after end
         f.clock.set(T0.plus(Duration.ofMinutes(91)))
         assertThrows<ConflictException> {
-            f.leaderboard.recordSubmission(SERVICE, id, ContestSubmissionRequest("alice", "a", true))
+            f.leaderboard.recordSubmission(id, ContestSubmissionRequest("alice", "a", true))
         }
         // future timestamp
         assertThrows<BadRequestException> {
             f.leaderboard.recordSubmission(
-                SERVICE, id, ContestSubmissionRequest("alice", "a", true, f.clock.instant().plusSeconds(60))
+                id, ContestSubmissionRequest("alice", "a", true, f.clock.instant().plusSeconds(60))
             )
         }
         assertTrue(board().isEmpty())
@@ -122,16 +122,9 @@ class LeaderboardServiceTest {
     fun `a late judged submission keeps its original submission time`() {
         f.clock.set(T0.plus(Duration.ofMinutes(91)))
         f.leaderboard.recordSubmission(
-            SERVICE, id, ContestSubmissionRequest("alice", "a", true, T0.plus(Duration.ofMinutes(89)))
+            id, ContestSubmissionRequest("alice", "a", true, T0.plus(Duration.ofMinutes(89)))
         )
         assertEquals(89 * 60L, board().single().penaltySeconds)
-    }
-
-    @Test
-    fun `only services or admins can report submissions`() {
-        assertThrows<ForbiddenException> {
-            f.leaderboard.recordSubmission(user("alice"), id, ContestSubmissionRequest("alice", "a", true))
-        }
     }
 
     @Test

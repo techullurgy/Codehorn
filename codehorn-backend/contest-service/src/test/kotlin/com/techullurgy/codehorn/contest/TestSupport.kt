@@ -8,7 +8,6 @@ import com.techullurgy.codehorn.contest.service.ContestService
 import com.techullurgy.codehorn.contest.service.ContestStreamHub
 import com.techullurgy.codehorn.contest.service.LeaderboardService
 import com.techullurgy.codehorn.contest.web.Caller
-import com.techullurgy.codehorn.contest.web.Role
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -23,9 +22,8 @@ class MutableClock(private var now: Instant) : Clock() {
     fun advance(d: Duration) { now = now.plus(d) }
 }
 
-val ADMIN = Caller("admin-1", Role.ADMIN)
-val SERVICE = Caller(null, Role.SERVICE)
-fun user(id: String) = Caller(id, Role.USER)
+val ADMIN = Caller("admin-1")
+fun user(id: String) = Caller(id)
 
 val T0: Instant = Instant.parse("2030-01-01T10:00:00Z")
 

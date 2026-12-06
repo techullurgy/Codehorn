@@ -5,7 +5,6 @@ import com.techullurgy.codehorn.daily_challenge.data.InMemoryDailyChallengeRepos
 import com.techullurgy.codehorn.daily_challenge.dto.DailySubmissionRequest
 import com.techullurgy.codehorn.daily_challenge.service.DailyChallengeService
 import com.techullurgy.codehorn.daily_challenge.web.Caller
-import com.techullurgy.codehorn.daily_challenge.web.Role
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -19,9 +18,8 @@ class MutableClock(private var now: Instant) : Clock() {
     fun advance(d: Duration) { now = now.plus(d) }
 }
 
-val ADMIN = Caller("admin-1", Role.ADMIN)
-val SERVICE = Caller(null, Role.SERVICE)
-fun user(id: String) = Caller(id, Role.USER)
+val ADMIN = Caller("admin-1")
+fun user(id: String) = Caller(id)
 
 /** 2030-01-10 12:00 UTC */
 val NOON: Instant = Instant.parse("2030-01-10T12:00:00Z")
@@ -33,5 +31,5 @@ class Fixture(start: Instant = NOON, pool: List<String> = listOf("p0", "p1", "p2
     val service = DailyChallengeService(repo, props, clock)
 
     fun solve(userId: String, slug: String, at: Instant? = null) =
-        service.recordSubmission(SERVICE, DailySubmissionRequest(userId, slug, accepted = true, submittedAt = at))
+        service.recordSubmission(DailySubmissionRequest(userId, slug, accepted = true, submittedAt = at))
 }
