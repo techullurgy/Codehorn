@@ -19,8 +19,11 @@ export async function register(page: Page, user = freshUser()) {
 
 /** Replaces the editor content (Monaco) with the given source. */
 export async function setCode(page: Page, code: string) {
-  await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.().length > 0);
+  // Wait for the editor to hold the starter code, so nothing replaces what is typed below.
+  await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.()[0]?.getValue().includes("twoSum"));
   await page.evaluate((c) => (window as any).monaco.editor.getEditors()[0].setValue(c), code);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).monaco.editor.getEditors()[0].getValue())).toBe(code);
 }
 
 export const PY_OK = `class Solution:

@@ -5,6 +5,8 @@ import { ProblemTestCase } from "../types/Problem"
 type LeftTab = 'description' | 'editorial' | 'submissions'
 type ConsoleTab = 'testcases' | 'testresults'
 
+export const DEFAULT_LANGUAGE: CodeLanguage = 'python'
+
 export type ProblemPlaygroundStore = ProblemPlaygroundStoreState & ProblemPlaygroundStoreActions
 
 type ProblemPlaygroundStoreState = {
@@ -55,7 +57,7 @@ export const createProblemPlaygroundStore = (initProps: Partial<ProblemPlaygroun
     leftTabs: ['description', 'editorial', 'submissions'],
     activeLeftTab: 'description',
     showConsole: false,
-    selectedCodeLanguage: 'python',
+    selectedCodeLanguage: DEFAULT_LANGUAGE,
     codeDraft: null,
     consoleTabs: ['testcases', 'testresults'],
     activeConsoleTab: 'testcases',

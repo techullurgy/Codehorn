@@ -56,6 +56,7 @@ export default async ({ params, searchParams }: ProblemPlaygroundPageProps) => {
           slug={slug}
           testcases={problem.testcases}
           inputNames={problem.inputNames}
+          starterCode={problem.starterCode}
           contestId={contestId}
         >
           <div

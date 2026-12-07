@@ -3,7 +3,7 @@ import { ConsoleContent } from "./ConsoleContent";
 import ResizablePanel from "@/src/app/components/ResizablePanel";
 import { RunCodeButton } from "./RunCodeButton";
 import { Terminal } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Problem } from "@/src/types/Problem";
 import { useProblemPlaygroundStore } from "@/src/store/hooks/use-problem-playground-store";
@@ -30,7 +30,13 @@ export const PlaygroundEditorWithConsole = () => {
       language
     ] ?? "";
 
+  // Only a change of language replaces what is in the editor (the first draft is the store's initial value).
+  const firstRender = useRef(true);
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
     updateCodeDraft(snippet);
   }, [snippet]);
 
