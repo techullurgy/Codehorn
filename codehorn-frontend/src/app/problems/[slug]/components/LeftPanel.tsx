@@ -42,7 +42,7 @@ export default ({
             onClick={() => switchToLeftTab(tab)}
             className={`px-3 py-2.5 border-b-2 font-semibold transition-all duration-150 shrink-0 ${
               activeLeftTab === tab
-                ? "border-zinc-200 text-zinc-100"
+                ? "border-brand text-zinc-100"
                 : "border-transparent text-zinc-500 hover:text-zinc-200"
             }`}
           >
@@ -64,7 +64,7 @@ export default ({
             key={sub}
             className={`flex items-center space-x-1.5 py-1.5 px-2.5 border-b-2 transition-all duration-150 shrink-0 ${
               activeLeftTab === sub
-                ? "border-zinc-200 text-zinc-100 bg-zinc-900/40"
+                ? "border-brand text-zinc-100 bg-zinc-900/40"
                 : "border-transparent text-zinc-500 hover:text-zinc-200"
             }`}
           >

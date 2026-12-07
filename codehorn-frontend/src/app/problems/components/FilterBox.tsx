@@ -36,7 +36,7 @@ export const FilterBox = ({
   };
 
   return (
-  <div className="bg-zinc-900/40 border border-zinc-800 rounded-xl p-4 mb-6">
+  <div className="surface p-4 mb-5">
     <div className="flex flex-col lg:flex-row gap-4 justify-between items-stretch">
       {/* Text Input Search */}
       <div className="relative flex-1">
@@ -51,7 +51,7 @@ export const FilterBox = ({
           onKeyDown={(e) => e.key === "Enter" && apply({ query: text.trim() })}
           onBlur={() => text.trim() !== query && apply({ query: text.trim() })}
           placeholder="Search problems by title, keywords, or topics..."
-          className="w-full bg-zinc-950 border border-zinc-800 rounded-lg py-2 pl-10 pr-4 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-zinc-700/80 transition-all duration-150 font-sans"
+          className="w-full bg-zinc-950 border border-zinc-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/25 transition-all duration-150 font-sans"
         />
       </div>
 
@@ -130,8 +130,8 @@ export const FilterBox = ({
           onClick={() => apply({ category })}
           className={`px-3 py-1 rounded-full text-[11px] font-medium transition-all duration-150 shrink-0 border ${
             category === filterCategory
-              ? "bg-zinc-800 text-zinc-100 border-zinc-700"
-              : "bg-transparent text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-zinc-900/40"
+              ? "bg-brand text-brand-ink border-brand font-bold"
+              : "bg-transparent text-zinc-400 border-zinc-800 hover:text-zinc-100 hover:border-zinc-600"
           }`}
         >
           {category}

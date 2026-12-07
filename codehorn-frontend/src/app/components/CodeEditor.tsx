@@ -2,6 +2,7 @@
 
 import { useEditorStore } from "@/src/store/hooks/use-editor-store";
 import { CodeLanguage } from "@/src/types/Submission";
+import { defineCodehornThemes } from "@/src/libs/monaco-themes";
 import { Editor } from "@monaco-editor/react";
 
 type CodeEditorProps = {
@@ -24,6 +25,7 @@ export const CodeEditor = ({
       height="100%"
       language={language}
       theme={theme}
+      beforeMount={defineCodehornThemes}
       value={code}
       onChange={(value) => onCodeChange(value)}
       loading={

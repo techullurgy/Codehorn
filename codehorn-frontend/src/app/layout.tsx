@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "../index.css";
+import { THEME_BOOT_SCRIPT } from "../components/ThemeSwitcher";
 import QueryClientProvider from "../components/QueryClientProvider";
 
 export const metadata: Metadata = {
@@ -15,7 +16,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body
+        className="antialiased bg-zinc-950 text-zinc-100 font-sans"
+        suppressHydrationWarning
+      >
         <QueryClientProvider>{children}</QueryClientProvider>
       </body>
     </html>

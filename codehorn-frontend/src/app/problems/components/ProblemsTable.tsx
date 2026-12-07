@@ -18,7 +18,7 @@ const StatusIcon = ({ status }: { status: Problem["status"] }) =>
 export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
   const router = useRouter();
   return (
-  <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-x-auto custom-minimal-scrollbar shadow-sm">
+  <div className="surface overflow-x-auto custom-minimal-scrollbar">
     <div className="min-w-187.5 md:min-w-full">
       <table className="w-full text-left border-collapse" id="problems-table">
         <thead>
@@ -38,7 +38,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                 key={problem.id}
                 id={`problems-row-${problem.slug}`}
                 onClick={() => router.push(`/problems/${problem.slug}`)}
-                className="hover:bg-zinc-950/40 group cursor-pointer transition-colors duration-150 text-sm"
+                className="hover:bg-zinc-850/60 group cursor-pointer transition-colors duration-150 text-sm [&>td:first-child]:border-l-2 [&>td:first-child]:border-transparent hover:[&>td:first-child]:border-brand"
               >
                 {/* Status checklist icon */}
                 <td
@@ -76,7 +76,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                     </span>
                     <div className="flex-1 max-w-24 bg-zinc-950 h-1 rounded-full overflow-hidden border border-zinc-850">
                       <div
-                        className="bg-zinc-600 h-1"
+                        className="bg-brand h-1"
                         style={{ width: `${problem.acceptanceRate}%` }}
                       />
                     </div>
@@ -96,7 +96,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                     href={`/problems/${problem.slug}`}
                     id={`solve-btn-${problem.slug}`}
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center space-x-1 bg-zinc-950 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 px-3 py-1 rounded-lg text-xs font-medium transition-all duration-150"
+                    className="inline-flex items-center space-x-1 text-zinc-300 group-hover:bg-brand group-hover:text-brand-ink group-hover:border-brand border border-zinc-800 px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-150"
                   >
                     <span>Code</span>
                     <ChevronRight className="w-3.5 h-3.5 text-zinc-500" />

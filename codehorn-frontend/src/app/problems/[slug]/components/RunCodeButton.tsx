@@ -37,12 +37,12 @@ export const RunCodeButton = () => {
       onClick={() => runUserCode()}
       disabled={isRunning || isSubmitting}
       title="Run tests"
-      className="h-10 w-10 sm:h-auto sm:w-auto px-0 sm:px-4 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-550 text-white border border-transparent rounded-lg font-medium transition-all flex items-center justify-center sm:space-x-1.5 shadow-sm hover:shadow-indigo-600/10 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+      className="h-10 w-10 sm:h-auto sm:w-auto px-0 sm:px-4 py-1.5 text-xs bg-zinc-850 hover:bg-zinc-800 text-zinc-100 border border-zinc-700 rounded-lg font-semibold transition-all flex items-center justify-center sm:space-x-1.5 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
     >
       {isRunning ? (
-        <div className="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded-full border border-white border-t-transparent animate-spin" />
+        <div className="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded-full border border-current border-t-transparent animate-spin" />
       ) : (
-        <Play className="w-4 h-4 sm:w-3 sm:h-3 text-white fill-white" />
+        <Play className="w-4 h-4 sm:w-3 sm:h-3 text-accent fill-current" />
       )}
       <span className="hidden sm:inline">Run tests</span>
     </button>

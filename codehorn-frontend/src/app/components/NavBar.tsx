@@ -1,10 +1,11 @@
-import { Flame, Library, Trophy } from "lucide-react";
+import { Library, Trophy } from "lucide-react";
 import Link from "next/link";
 import { getSession } from "../../actions/auth";
 import { fetchTotalProblemsCount } from "../../actions/fetch-total-problems-count";
 import { fetchUserDashboard } from "../../actions/fetch-user-dashboard";
 import { ThemeSwitcher } from "../../components/ThemeSwitcher";
 import { LogoutButton } from "./LogoutButton";
+import { LogoMark, Wordmark } from "./Logo";
 
 export default async function NavBar() {
   const session = await getSession();
@@ -12,116 +13,75 @@ export default async function NavBar() {
   const [
     { easySolvedCount, mediumSolvedCount, hardSolvedCount, streakPoints },
     totalProblems,
-  ] = await Promise.all([
-    fetchUserDashboard(null),
-    fetchTotalProblemsCount(),
-  ]);
+  ] = await Promise.all([fetchUserDashboard(null), fetchTotalProblemsCount()]);
+
+  const solved = easySolvedCount + mediumSolvedCount + hardSolvedCount;
 
   return (
-    <header className="bg-zinc-950 border-b border-zinc-800 text-zinc-100 px-6 h-14 flex items-center justify-between select-none z-30 shrink-0">
-      {/* Brand Logo & Tab Links */}
-      <div className="flex items-center space-x-8">
-        <Link
-          href="/problems"
-          className="flex items-center space-x-2.5 cursor-pointer group"
-          id="navbar-logo"
-        >
-          {/* Flame Horn Logo block - Minimalist Styled */}
-          <div className="bg-zinc-900 border border-zinc-850 p-1.5 rounded-lg text-zinc-400 shadow-sm group-hover:bg-zinc-800 group-hover:text-zinc-100 group-hover:border-zinc-700 transition-all duration-200">
-            <Flame className="w-5 h-5 fill-transparent text-current" />
-          </div>
-          <span className="font-semibold tracking-tight text-base text-zinc-100 transition-colors duration-150">
-            Code<span className="text-zinc-500 font-normal">Horn</span>
-          </span>
+    <header className="sticky top-0 bg-zinc-950/85 backdrop-blur border-b border-zinc-800 text-zinc-100 px-4 md:px-6 h-14 flex items-center justify-between select-none z-30 shrink-0">
+      <div className="flex items-center gap-6">
+        <Link href="/problems" className="flex items-center gap-2.5 group" id="navbar-logo">
+          <LogoMark />
+          <Wordmark />
         </Link>
 
-        {/* View Toggle tabs */}
-        <nav className="flex items-center space-x-1.5">
+        <nav className="flex items-center gap-1">
           <Link
             id="navbar-problems-tab"
             href="/problems"
-            title="Problems"
-            className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg font-medium text-xs transition-all duration-150 border whitespace-nowrap shrink-0 bg-zinc-900 border-zinc-800 text-zinc-100"
+            className="relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-100 hover:bg-zinc-900 transition-colors after:absolute after:left-3 after:right-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-brand"
           >
-            <Library className="w-3.5 h-3.5" />
+            <Library className="w-3.5 h-3.5 text-accent" />
             <span className="hidden sm:inline">Problems</span>
           </Link>
-
         </nav>
       </div>
 
-      {/* Stats trackers, XP points, and editor theme adjustment */}
-      <div className="flex items-center space-x-3 md:space-x-5">
-        {/* Simple Progress HUD */}
-        <div className="hidden lg:flex items-center space-x-3 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 whitespace-nowrap">
-          <div className="text-zinc-500">Solved:</div>
-          <div className="flex space-x-1.5 font-bold font-mono">
-            <span className="text-zinc-100">E:{easySolvedCount}</span>
-            <span className="text-zinc-700">|</span>
-            <span className="text-zinc-100">M:{mediumSolvedCount}</span>
-            <span className="text-zinc-700">|</span>
-            <span className="text-zinc-100">H:{hardSolvedCount}</span>
-          </div>
-          <div className="h-3 w-px bg-zinc-800" />
-          <div className="font-semibold text-zinc-400">
-            {easySolvedCount + mediumSolvedCount + hardSolvedCount} /{" "}
-            {totalProblems}
-          </div>
-        </div>
-
-        {/* Dynamic XP Awards badge */}
-        <div
-          className="flex items-center space-x-1.5 px-3 py-1.5 bg-linear-to-r from-amber-500/12 via-yellow-500/5 to-amber-500/12 border border-amber-500/25 rounded-lg shrink-0 whitespace-nowrap cursor-help shadow-sm shadow-amber-500/5 hover:border-amber-400/40 transition-all duration-200 animate-none"
-          title={`${streakPoints} Experience Points Earned / Developer Credits`}
-        >
-          <Trophy className="w-3.5 h-3.5 text-amber-400 fill-amber-400/15 animate-pulse" />
-          <span className="font-extrabold text-amber-400 text-xs tracking-wide">
-            {streakPoints} XP
+      <div className="flex items-center gap-3 md:gap-4">
+        <div className="hidden lg:flex items-center gap-3 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">
+          <span className="text-zinc-500">Solved</span>
+          <span className="font-bold font-mono text-zinc-100">
+            {solved}
+            <span className="text-zinc-500 font-medium"> / {totalProblems}</span>
+          </span>
+          <span className="h-3 w-px bg-zinc-800" />
+          <span className="font-mono text-[11px] text-zinc-400">
+            <span className="text-emerald-500">E {easySolvedCount}</span>{" · "}
+            <span className="text-accent">M {mediumSolvedCount}</span>{" · "}
+            <span className="text-rose-500">H {hardSolvedCount}</span>
           </span>
         </div>
 
-        <div className="h-5 w-px bg-zinc-800" />
+        <div
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-brand-ink rounded-full whitespace-nowrap font-extrabold text-xs"
+          title={`${streakPoints} experience points earned`}
+        >
+          <Trophy className="w-3.5 h-3.5" />
+          <span>{streakPoints} XP</span>
+        </div>
 
-        {/* Global Theme Adjuster */}
         <ThemeSwitcher />
 
-        {/* Who is logged in */}
-        <div
-          className="flex items-center space-x-2 border-l border-zinc-800 pl-4 h-8"
-          id="navbar-account"
-        >
+        <div className="flex items-center gap-2 border-l border-zinc-800 pl-3 md:pl-4 h-8" id="navbar-account">
           {session ? (
             <>
               <div
-                className="w-8 h-8 rounded-full bg-zinc-900 border border-zinc-850 p-0.5 shadow-sm"
+                className="w-8 h-8 rounded-full bg-brand text-brand-ink flex items-center justify-center font-extrabold text-[11px]"
                 title={session.email}
               >
-                <div className="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center font-semibold text-xs text-zinc-300">
-                  {session.username.slice(0, 2).toUpperCase()}
-                </div>
+                {session.username.slice(0, 2).toUpperCase()}
               </div>
-              <span
-                className="hidden md:inline text-xs text-zinc-300"
-                id="navbar-username"
-              >
+              <span className="hidden md:inline text-xs font-semibold text-zinc-200" id="navbar-username">
                 {session.username}
               </span>
               <LogoutButton />
             </>
           ) : (
             <>
-              <Link
-                href="/login"
-                id="navbar-login"
-                className="text-xs font-semibold text-zinc-300 hover:text-white"
-              >
+              <Link href="/login" id="navbar-login" className="text-xs font-semibold text-zinc-300 hover:text-zinc-100 px-2">
                 Log in
               </Link>
-              <Link
-                href="/register"
-                id="navbar-register"
-                className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-zinc-100 text-zinc-900 hover:bg-white"
-              >
+              <Link href="/register" id="navbar-register" className="btn-brand text-xs px-3.5 py-1.5 rounded-lg">
                 Sign up
               </Link>
             </>

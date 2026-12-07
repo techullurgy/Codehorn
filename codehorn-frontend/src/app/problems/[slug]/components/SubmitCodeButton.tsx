@@ -71,12 +71,12 @@ export const SubmitCodeButton = () => {
       onClick={() => submitUserCode()}
       disabled={isRunning || isSubmitting}
       title="Submit Solution"
-      className="h-10 w-10 sm:h-auto sm:w-auto px-0 sm:px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-555 text-white border border-transparent rounded-lg font-semibold transition-all flex items-center justify-center sm:space-x-1.5 shadow-sm hover:shadow-emerald-600/10 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+      className="h-10 w-10 sm:h-auto sm:w-auto px-0 sm:px-4 py-1.5 text-xs btn-brand rounded-lg transition-all flex items-center justify-center sm:space-x-1.5 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
     >
       {isSubmitting ? (
-        <div className="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded-full border border-white border-t-transparent animate-spin" />
+        <div className="w-4 h-4 sm:w-3.5 sm:h-3.5 rounded-full border border-current border-t-transparent animate-spin" />
       ) : (
-        <CheckCircle className="w-4.5 h-4.5 sm:w-3.5 sm:h-3.5 text-white" />
+        <CheckCircle className="w-4.5 h-4.5 sm:w-3.5 sm:h-3.5 " />
       )}
       <span className="hidden sm:inline">Submit Solution</span>
     </button>

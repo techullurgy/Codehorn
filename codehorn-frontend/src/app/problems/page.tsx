@@ -42,6 +42,18 @@ export default async ({ searchParams }: ProblemsPageProps) => {
       className="flex-1 bg-zinc-950 text-zinc-100 flex flex-col px-4 md:px-6 py-5 md:py-6"
       id="problem-listing-panel"
     >
+      <header className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">
+            Problems
+            <span className="inline-block w-2 h-2 rounded-full bg-brand ml-1.5 align-baseline" />
+          </h1>
+          <p className="text-sm text-zinc-500 mt-1">
+            Pick one, write it, run it, submit it.
+          </p>
+        </div>
+      </header>
+
       <ProgressTrackCards
         solvedTotal={
           dashboard.easySolvedCount +

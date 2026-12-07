@@ -1,49 +1,86 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
-:root {
-  --color-zinc-950: #0A0A0A; /* Deepest black backdrop */
-  --color-zinc-900: #1A1A1A; /* Premium panel surface */
-  --color-zinc-850: #202020; /* Intermediate surface */
-  --color-zinc-800: #262626; /* Clean card border */
-  --color-zinc-700: #333333; /* Input border / heavy lines */
-  --color-zinc-600: #4D4D4D; /* Secondary muted elements */
-  --color-zinc-500: #9CA3AF; /* Muted secondary labels */
-  --color-zinc-400: #EFF1F6; /* High contrast white labels */
-  --color-zinc-300: #D1D5DB; /* Clean body text */
-  --color-zinc-200: #E5E7EB; /* Card headings */
-  --color-zinc-100: #F3F4F6; /* Prominent titles */
-
-  --color-amber-500: #EFF1F6; /* Minimalist white highlights */
-  --color-amber-600: #EFF1F6;
-  --color-amber-400: #EFF1F6;
-}
-
-/* Light Theme overrides mapping to a clean, eye-safe high-end grey/white palette */
-.global-theme-light {
-  --color-zinc-950: #F9FAFB; /* Clean white-smoke background */
-  --color-zinc-900: #FFFFFF; /* Pure white card/panel surfaces */
-  --color-zinc-850: #F3F4F6; /* Soft light grey */
-  --color-zinc-800: #E5E7EB; /* Clean slate grey border */
-  --color-zinc-700: #D1D5DB; /* Input borderlines */
-  --color-zinc-600: #9CA3AF; /* Secondary muted markings */
-  --color-zinc-500: #6B7280; /* Soft muted metadata descriptive labels */
-  --color-zinc-400: #1F2937; /* Dark charcoal grey info/labels */
-  --color-zinc-300: #374151; /* Clean grey-slate body copy */
-  --color-zinc-200: #111827; /* Rich black title and card headers */
-  --color-zinc-100: #030712; /* Solid black prominent headings */
-
-  --color-amber-500: #2563EB; /* Elegant royal blue/indigo accents in light mode */
-  --color-amber-400: #1D4ED8;
-  --color-amber-600: #1E40AF;
-}
-
+/*
+ * CodeHorn design tokens.
+ * Brand: #f4e409 (horn yellow). It is always a *fill* with near-black ink on it (brand + brand-ink),
+ * and as text/lines only where the background lets it be read: `accent` is the brand yellow on dark
+ * and a dark olive on light.
+ *
+ * The existing components use the zinc-* scale as semantic layers (950 page, 900 panel, 850/800 borders,
+ * 500..100 text from muted to strong). Re-mapping the scale per theme re-skins everything at once.
+ */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Custom Transitions */
+  --color-brand: #f4e409;
+  --color-brand-ink: #14130a;
+  --color-brand-soft: #fbf4a6;
+  --color-accent: #f4e409;
+
   --animate-fade-in: fade-in 0.3s ease-out;
+  --radius-card: 14px;
+
+  /* Shades the components use that Tailwind's scale does not have (their values come from the theme blocks below) */
+  --color-zinc-850: #1d1d16;
+  --color-zinc-905: var(--color-zinc-900);
+  --color-zinc-805: var(--color-zinc-800);
+  --color-zinc-750: var(--color-zinc-700);
+  --color-zinc-705: var(--color-zinc-700);
+  --color-zinc-650: var(--color-zinc-600);
+  --color-zinc-550: var(--color-zinc-500);
+  --color-zinc-450: var(--color-zinc-400);
+  --color-zinc-350: var(--color-zinc-300);
+  --color-rose-350: var(--color-rose-300);
+  --color-rose-450: var(--color-rose-400);
+  --color-rose-550: var(--color-rose-500);
+  --color-emerald-350: var(--color-emerald-300);
+  --color-indigo-550: var(--color-indigo-500);
+  --color-amber-550: var(--color-amber-500);
+  --color-emerald-555: var(--color-emerald-500);
+}
+
+/* Dark (default): warm near-black, yellow accent */
+:root {
+  color-scheme: dark;
+  --color-zinc-950: #0b0b09;
+  --color-zinc-900: #151510;
+  --color-zinc-850: #1d1d16;
+  --color-zinc-800: #2a2a20;
+  --color-zinc-700: #3b3b2e;
+  --color-zinc-600: #5c5c4b;
+  --color-zinc-500: #98988a;
+  --color-zinc-400: #c3c3b4;
+  --color-zinc-300: #dcdccf;
+  --color-zinc-200: #ececdf;
+  --color-zinc-100: #f8f8ee;
+
+  --color-accent: #f4e409;
+  --color-amber-400: #f7ea3d;
+  --color-amber-500: #f4e409;
+  --color-amber-600: #d9c900;
+}
+
+/* Light: warm paper, black ink, yellow used as fill and dark olive as text accent */
+.global-theme-light {
+  color-scheme: light;
+  --color-zinc-950: #fbfaf3;
+  --color-zinc-900: #ffffff;
+  --color-zinc-850: #f1efe2;
+  --color-zinc-800: #e4e1cd;
+  --color-zinc-700: #cfcbb2;
+  --color-zinc-600: #a29e84;
+  --color-zinc-500: #6f6b55;
+  --color-zinc-400: #3d3b2c;
+  --color-zinc-300: #2c2a1d;
+  --color-zinc-200: #1c1b11;
+  --color-zinc-100: #0e0d06;
+
+  --color-accent: #7a6f00;
+  --color-amber-400: #8a7d00;
+  --color-amber-500: #7a6f00;
+  --color-amber-600: #5f5600;
 }
 
 @keyframes fade-in {
@@ -51,21 +88,41 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Custom styles for high-fidelity custom presentation */
-.custom-minimal-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+html { background: var(--color-zinc-950); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+::selection { background: var(--color-brand); color: var(--color-brand-ink); }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-.custom-minimal-scrollbar::-webkit-scrollbar-track {
-  background: var(--color-zinc-950);
+/* Reusable pieces */
+.btn-brand {
+  background: var(--color-brand);
+  color: var(--color-brand-ink);
+  font-weight: 700;
+  transition: filter 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 6px 18px -8px color-mix(in srgb, var(--color-brand) 70%, transparent);
+}
+.btn-brand:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-brand:active:not(:disabled) { transform: translateY(0); filter: brightness(.96); }
+
+.surface {
+  background: var(--color-zinc-900);
+  border: 1px solid var(--color-zinc-800);
+  border-radius: var(--radius-card);
 }
 
-.custom-minimal-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--color-zinc-800);
-  border-radius: 3px;
+.brand-glow {
+  background:
+    radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, var(--color-brand) 16%, transparent), transparent 60%),
+    var(--color-zinc-900);
 }
 
-.custom-minimal-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--color-zinc-700);
-}
+.custom-minimal-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+.custom-minimal-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-minimal-scrollbar::-webkit-scrollbar-thumb { background: var(--color-zinc-800); border-radius: 4px; }
+.custom-minimal-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--color-zinc-700); }

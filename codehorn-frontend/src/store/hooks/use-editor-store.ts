@@ -1,6 +1,7 @@
 import { create } from "zustand"
 
-type EditorTheme = 'vs-dark' | 'hc-black' | 'light'
+/** Both are defined in libs/monaco-themes.ts */
+export type EditorTheme = 'codehorn-dark' | 'codehorn-light'
 
 type EditorStore = {
   theme: EditorTheme
@@ -12,7 +13,7 @@ type EditorStoreActions = {
 
 export const useEditorStore = create<EditorStore>((set) => (
   {
-    theme: 'vs-dark',
+    theme: 'codehorn-dark',
     setTheme: (theme) => set({ theme })
   }
 ))

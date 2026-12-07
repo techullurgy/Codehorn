@@ -1,4 +1,5 @@
 import { useEditorStore } from "@/src/store/hooks/use-editor-store";
+import { defineCodehornThemes } from "@/src/libs/monaco-themes";
 import { Editor } from "@monaco-editor/react";
 
 type StaticCodeViewerProps = {
@@ -14,6 +15,7 @@ export const StaticCodeViewer = ({ language, code }: StaticCodeViewerProps) => {
       height="100%"
       language={language}
       theme={theme}
+      beforeMount={defineCodehornThemes}
       value={code}
       options={{
         readOnly: true,

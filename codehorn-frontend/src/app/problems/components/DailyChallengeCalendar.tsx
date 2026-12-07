@@ -1,9 +1,10 @@
 "use client";
 
-import { getDailyCalendar } from "@/src/actions/daily-challenge";
+import { getDailyCalendar, getTodaysChallenge } from "@/src/actions/daily-challenge";
 import { CalendarDay } from "@/src/types/Dashboard";
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -22,6 +23,10 @@ export const DailyChallengeCalendar = () => {
   const { data: calendar } = useQuery({
     queryKey: ["daily-calendar", monthKey],
     queryFn: () => getDailyCalendar(monthKey),
+  });
+  const { data: todays } = useQuery({
+    queryKey: ["daily-today"],
+    queryFn: () => getTodaysChallenge(),
   });
   const daysByDate = new Map<string, CalendarDay>(
     (calendar?.days ?? []).map((d) => [d.date, d]),
@@ -98,9 +103,9 @@ export const DailyChallengeCalendar = () => {
     getDailyChallengeForDate(day)?.completed ? "Completed" : "Todo";
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 lg:p-5 mb-5 shadow-sm">
+    <div className="surface p-4 lg:p-5 mb-5">
       <div className="flex items-center space-x-2.5 mb-5 border-b border-zinc-800/65 pb-3 font-sans">
-        <Trophy className="w-5 h-5 text-amber-550 animate-pulse" />
+        <span className="inline-flex w-8 h-8 rounded-lg bg-brand text-brand-ink items-center justify-center"><Trophy className="w-4 h-4" /></span>
         <div>
           <h2 className="text-sm lg:text-base font-extrabold tracking-tight text-zinc-100 font-sans">
             Daily Challenge Hub
@@ -181,7 +186,7 @@ export const DailyChallengeCalendar = () => {
 
                 // Base classes
                 let cellClasses =
-                  "aspect-square rounded-lg flex flex-col items-center justify-between p-1.5 relative text-xs font-semibold select-none transition-all duration-150 border ";
+                  "h-14 rounded-lg flex flex-col items-center justify-between p-1.5 relative text-xs font-semibold select-none transition-all duration-150 border ";
 
                 if (!day.isCurrentMonth) {
                   cellClasses +=
@@ -191,7 +196,7 @@ export const DailyChallengeCalendar = () => {
 
                   if (isSelected) {
                     cellClasses +=
-                      "ring-1.5 ring-amber-500 border-amber-500 scale-[1.03] shadow-[0_0_12px_rgba(245,158,11,0.15)] z-10 ";
+                      "ring-2 ring-brand border-brand scale-[1.04] z-10 ";
                   } else if (isToday) {
                     cellClasses +=
                       "ring-1 ring-zinc-500/50 border-zinc-500/80 ";
@@ -200,7 +205,7 @@ export const DailyChallengeCalendar = () => {
                   switch (status) {
                     case "Completed":
                       cellClasses +=
-                        "bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20";
+                        "bg-brand border-brand text-brand-ink font-extrabold hover:brightness-105";
                       break;
                     case "Partial":
                       cellClasses +=
@@ -242,7 +247,7 @@ export const DailyChallengeCalendar = () => {
                     {day.isCurrentMonth && (
                       <div className="flex items-center space-x-1 mt-1 justify-center w-full">
                         {status === "Completed" && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand-ink" />
                         )}
                         {status === "Partial" && (
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_6px_rgba(245,158,11,0.5)]" />
@@ -261,7 +266,7 @@ export const DailyChallengeCalendar = () => {
           {/* Minor Legend labels */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3 mt-4 border-t border-zinc-850 text-[10px] font-bold text-zinc-500 uppercase select-none tracking-wider font-sans">
             <span className="flex items-center space-x-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-emerald-500/15 border border-emerald-500/30 inline-block" />
+              <span className="w-2.5 h-2.5 rounded bg-brand border border-brand inline-block" />
               <span>Completed (Solved)</span>
             </span>
             <span className="flex items-center space-x-1.5">
@@ -277,6 +282,41 @@ export const DailyChallengeCalendar = () => {
               <span>Todo</span>
             </span>
           </div>
+        </div>
+
+        {/* Today's challenge */}
+        <div
+          className="lg:col-span-2 rounded-xl brand-glow border border-zinc-800 p-5 flex flex-col justify-between gap-6"
+          id="daily-today"
+        >
+          <div className="space-y-2">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-accent">
+              Today&apos;s challenge
+            </span>
+            {todays ? (
+              <>
+                <h3 className="text-2xl font-extrabold tracking-tight capitalize">
+                  {todays.problemSlug.replace(/-/g, " ")}
+                </h3>
+                <p className="text-xs text-zinc-500">
+                  {todays.completed
+                    ? "Done for today. Come back tomorrow."
+                    : "Solve it today to keep your streak alive."}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-zinc-500">No challenge is scheduled yet.</p>
+            )}
+          </div>
+          {todays && (
+            <Link
+              href={`/problems/${todays.problemSlug}?daily=${todays.date}`}
+              id="daily-today-link"
+              className="btn-brand self-start px-4 py-2 rounded-lg text-xs"
+            >
+              {todays.completed ? "Review it" : "Solve now"}
+            </Link>
+          )}
         </div>
       </div>
     </div>
