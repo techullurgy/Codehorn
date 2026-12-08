@@ -13,7 +13,11 @@ internal class PythonCodeEvaluator(
     private val envProvider: EnvProvider
 ) : CodeEvaluator("evaluation/python/$evaluationId") {
     companion object {
-        const val BASE_IMAGE = "python:3.12.15-slim"
+        const val PYTHON_VERSION = "3.15.2"
+        const val BASE_IMAGE = "python:$PYTHON_VERSION-slim"
+
+        /** The bytecode file CPython writes for Main.py; its name carries the interpreter's major and minor version. */
+        val PYC_NAME = "Main.cpython-${PYTHON_VERSION.substringBeforeLast('.').replace(".", "")}.pyc"
         private const val WORKING_DIR_IN_CONTAINER = "/tmp"
     }
 
@@ -152,7 +156,7 @@ internal class PythonCodeEvaluator(
 
     private fun createRunContainer(): ContainerId {
         return codeClient.createContainer(
-            "timeout", "-s", "KILL", "6s", "sh", "-c", "python3 ./Main.cpython-312.pyc",
+            "timeout", "-s", "KILL", "6s", "sh", "-c", "python3 ./$PYC_NAME",
             envs = listOf(
                 "$ENV_CODE_ACCEPTED=$CODE_ACCEPTED",
                 "$ENV_CODE_WRONG_ANSWER=$CODE_WRONG_ANSWER",
@@ -169,7 +173,7 @@ internal class PythonCodeEvaluator(
     }
 
     private fun uploadPycFile(containerId: ContainerId) {
-        val absPath = File("$rootDir/__pycache__/Main.cpython-312.pyc").absolutePath
+        val absPath = File("$rootDir/__pycache__/$PYC_NAME").absolutePath
         codeClient.uploadFile(
             containerId = containerId,
             hostAbsolutePath = absPath,

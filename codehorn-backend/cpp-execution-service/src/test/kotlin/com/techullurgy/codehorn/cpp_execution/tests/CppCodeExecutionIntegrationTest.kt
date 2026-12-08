@@ -34,7 +34,7 @@ class CppCodeExecutionIntegrationTest {
         @JvmStatic
         @Container
         private val dindContainer = GenericContainer(
-            DockerImageName.parse("docker:29.8.2-dind")
+            DockerImageName.parse("docker:29.10.1-dind")
         )
             .withPrivilegedMode(true)
             .withEnv("DOCKER_TLS_CERTDIR", "")

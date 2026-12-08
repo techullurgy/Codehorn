@@ -15,9 +15,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 RUN_DIR="${RUN_DIR:-$ROOT/build/stack}"
 GRADLE="${GRADLE:-gradle}"
-CONSUL_IMAGE="${CONSUL_IMAGE:-hashicorp/consul:1.21}"
+CONSUL_IMAGE="${CONSUL_IMAGE:-hashicorp/consul:2.1.1}"
 HEAP="${SERVICE_HEAP:--Xmx320m}"
-RUNNER_IMAGES=(python:3.12.15-slim node:26.11.1-slim amazoncorretto:25 gcc:16.2.0)
+RUNNER_IMAGES=(python:3.15.2-slim node:26.14.0-slim amazoncorretto:25 gcc:16.2.0)
 
 # name:port. Defaults are in each service's application.yml; listed here to wait for them.
 SERVICES=(

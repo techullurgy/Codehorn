@@ -56,7 +56,7 @@ RUN $JAVA_HOME/bin/jdeps \
       --output /tmp/jre \
     && rm -rf temp
 
-FROM debian:bookworm-slim
+FROM debian:13-slim
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH "${JAVA_HOME}/bin:${PATH}"
 COPY --from=jre-build /tmp/jre $JAVA_HOME
