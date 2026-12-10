@@ -2,6 +2,7 @@
   "name": "react-example",
   "private": true,
   "version": "0.0.0",
+  "packageManager": "pnpm@10.28.0",
   "type": "module",
   "scripts": {
     "dev": "next dev --port=3000 --hostname=0.0.0.0",
@@ -39,5 +40,10 @@
     "autoprefixer": "^10.7.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "ignoredBuiltDependencies": [
+      "protobufjs"
+    ]
   }
 }

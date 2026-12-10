@@ -70,4 +70,4 @@ be cancelled (`CONTEST_STARTED`), the leaderboard ranks by score then penalty (l
 
 `codehorn-frontend/e2e/fake/*.spec.ts` run only when `FAKE_SERVER_URL` is set (CI job `frontend-on-fake-server`):
 
-    FAKE_SERVER_URL=http://localhost:8080 GATEWAY_API_URL=http://localhost:8080 npx playwright test
+    FAKE_SERVER_URL=http://localhost:8080 GATEWAY_API_URL=http://localhost:8080 pnpm exec playwright test
