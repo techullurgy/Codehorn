@@ -21,9 +21,14 @@ export async function register(page: Page, user = freshUser()) {
 export async function setCode(page: Page, code: string) {
   // Wait for the editor to hold the starter code, so nothing replaces what is typed below.
   await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.()[0]?.getValue().includes("twoSum"));
-  await page.evaluate((c) => (window as any).monaco.editor.getEditors()[0].setValue(c), code);
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => (window as any).monaco.editor.getEditors()[0].getValue())).toBe(code);
+  // A language switch can still be swapping the starter code in on a slow machine: set, let it settle, and set again if it was overwritten.
+  const read = () => page.evaluate(() => (window as any).monaco.editor.getEditors()[0].getValue());
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await page.evaluate((c) => (window as any).monaco.editor.getEditors()[0].setValue(c), code);
+    await page.waitForTimeout(800);
+    if ((await read()) === code) return;
+  }
+  expect(await read()).toBe(code);
 }
 
 export const PY_OK = `class Solution:
