@@ -20,11 +20,11 @@ export async function register(page: Page, user = freshUser()) {
 /** Replaces the editor content (Monaco) with the given source. */
 export async function setCode(page: Page, code: string) {
   // Wait for the editor to hold the starter code, so nothing replaces what is typed below.
-  await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.()[0]?.getValue().includes("twoSum"));
+  await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.().some((e: any) => e.getDomNode()?.isConnected && e.getValue().includes("twoSum")));
   // A language switch can still be swapping the starter code in on a slow machine: set, let it settle, and set again if it was overwritten.
-  const read = () => page.evaluate(() => (window as any).monaco.editor.getEditors()[0].getValue());
+  const read = () => page.evaluate(() => (() => { const es = (window as any).monaco.editor.getEditors(); return es.filter((e: any) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null).at(-1) ?? es.at(-1); })().getValue());
   for (let attempt = 0; attempt < 5; attempt++) {
-    await page.evaluate((c) => (window as any).monaco.editor.getEditors()[0].setValue(c), code);
+    await page.evaluate((c) => (() => { const es = (window as any).monaco.editor.getEditors(); return es.filter((e: any) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null).at(-1) ?? es.at(-1); })().setValue(c), code);
     await page.waitForTimeout(800);
     if ((await read()) === code) return;
   }
