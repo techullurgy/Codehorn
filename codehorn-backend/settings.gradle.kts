@@ -17,3 +17,5 @@ include("javascript-execution-service")
 
 include("common-code-execution")
 include("common")
+// One process that answers every request the client makes, with in-memory state. For frontend and client tests.
+include("fake-server")

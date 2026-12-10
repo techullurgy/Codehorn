@@ -1,0 +1,382 @@
+[
+ {
+  "id": "1",
+  "title": "Two Sum",
+  "slug": "two-sum",
+  "difficulty": "Easy",
+  "category": "Algorithms / Arrays",
+  "acceptanceRate": 51.5,
+  "description": "Given an array of integers `nums` and an integer `target`, return *indices of the two numbers such that they add up to `target`*.\n\nYou may assume that each input would have ***exactly* one solution**, and you may not use the *same* element twice.\n\nYou can return the answer in any order.",
+  "examples": [
+   {
+    "id": 1,
+    "input": "nums = [2,7,11,15], target = 9",
+    "output": "[0,1]",
+    "explanation": "Because nums[0] + nums[1] == 9, we return [0, 1]."
+   },
+   {
+    "id": 2,
+    "input": "nums = [3,2,4], target = 6",
+    "output": "[1,2]",
+    "explanation": null
+   },
+   {
+    "id": 3,
+    "input": "nums = [3,3], target = 6",
+    "output": "[0,1]",
+    "explanation": null
+   }
+  ],
+  "constraints": [
+   "2 <= nums.length <= 10^4",
+   "-10^9 <= nums[i] <= 10^9",
+   "-10^9 <= target <= 10^9",
+   "Only one valid answer exists."
+  ],
+  "hints": [
+   "A really brute force way would be to search for all possible pairs of numbers but that would be too slow. Can you think of a way to do it in linear time complexity?",
+   "Try using a hash map to map each value to its index. When we look at a number x, we can check if target - x is already in our map!"
+  ],
+  "editorial": "### Approach 1: Brute Force\nLoop through each element x and find if there is another value equal to target - x.\n- **Time Complexity:** O(N^2)\n- **Space Complexity:** O(1)\n\n### Approach 2: One-Pass Hash Map\nIterate through the array and store each element's index in a hash map. Check if complement target - x exists in the map.\n- **Time Complexity:** O(N)\n- **Space Complexity:** O(N)",
+  "solutionApproaches": [
+   "Brute Force - O(N^2) Time, O(1) Space",
+   "One-Pass Hash Map - O(N) Time, O(N) Space (Optimal)"
+  ],
+  "starterCode": {
+   "javascript": "/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nfunction twoSum(nums, target) {\n    // Write your code here\n    \n};",
+   "python": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        # Write your code here\n        pass",
+   "cpp": "class Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        // Write your code here\n        \n    }\n};",
+   "java": "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // Write your code here\n        return new int[]{};\n    }\n}"
+  },
+  "testcases": [
+   {
+    "id": "1-1",
+    "input": "[2,7,11,15]\n9",
+    "expectedOutput": "[0,1]",
+    "isSample": true
+   },
+   {
+    "id": "1-2",
+    "input": "[3,2,4]\n6",
+    "expectedOutput": "[1,2]",
+    "isSample": true
+   },
+   {
+    "id": "1-3",
+    "input": "[3,3]\n6",
+    "expectedOutput": "[0,1]",
+    "isSample": true
+   },
+   {
+    "id": "1-4",
+    "input": "[5,2,1,10,18,3]\n13",
+    "expectedOutput": "[3,5]",
+    "isSample": false
+   }
+  ],
+  "inputNames": [
+   "nums",
+   "target"
+  ]
+ },
+ {
+  "id": "2",
+  "title": "Valid Parentheses",
+  "slug": "valid-parentheses",
+  "difficulty": "Easy",
+  "category": "Algorithms / Stack",
+  "acceptanceRate": 40.8,
+  "description": "Given a string `s` containing just the characters `'('`, `')'`, `'{'`, `'}'`, `'['` and `']'`, determine if the input string is valid.\n\nAn input string is valid if:\n1. Open brackets must be closed by the same type of brackets.\n2. Open brackets must be closed in the correct order.\n3. Every close bracket has a corresponding open bracket of the same type.",
+  "examples": [
+   {
+    "id": 1,
+    "input": "s = \"()\"",
+    "output": "true",
+    "explanation": null
+   },
+   {
+    "id": 2,
+    "input": "s = \"()[]{}\"",
+    "output": "true",
+    "explanation": null
+   },
+   {
+    "id": 3,
+    "input": "s = \"(]\"",
+    "output": "false",
+    "explanation": null
+   },
+   {
+    "id": 4,
+    "input": "s = \"([])\"",
+    "output": "true",
+    "explanation": null
+   }
+  ],
+  "constraints": [
+   "1 <= s.length <= 10^4",
+   "s consists of parentheses only: '()[]{}'"
+  ],
+  "hints": [
+   "Use a stack to keep track of the most recent open bracket.",
+   "When you encounter a closing bracket, check if the top of the stack has the matching open bracket."
+  ],
+  "editorial": "### Stack Approach\nWe utilize a stack to match brackets:\n1. Push open brackets onto stack.\n2. For closing bracket, verify top element matches.\n- **Time Complexity:** O(N)\n- **Space Complexity:** O(N)",
+  "solutionApproaches": [
+   "Stack-based Validation - O(N) Time, O(N) Space"
+  ],
+  "starterCode": {
+   "javascript": "/**\n * @param {string} s\n * @return {boolean}\n */\nfunction isValid(s) {\n    // Write your code here\n    \n};",
+   "python": "class Solution:\n    def isValid(self, s: str) -> bool:\n        # Write your code here\n        pass",
+   "cpp": "class Solution {\npublic:\n    bool isValid(string s) {\n        // Write your code here\n        \n    }\n};",
+   "java": "class Solution {\n    public boolean isValid(String s) {\n        // Write your code here\n        return false;\n    }\n}"
+  },
+  "testcases": [
+   {
+    "id": "2-1",
+    "input": "\"()\"",
+    "expectedOutput": "true",
+    "isSample": true
+   },
+   {
+    "id": "2-2",
+    "input": "\"()[]{}\"",
+    "expectedOutput": "true",
+    "isSample": true
+   },
+   {
+    "id": "2-3",
+    "input": "\"(]\"",
+    "expectedOutput": "false",
+    "isSample": true
+   },
+   {
+    "id": "2-4",
+    "input": "\"([])\"",
+    "expectedOutput": "true",
+    "isSample": false
+   },
+   {
+    "id": "2-5",
+    "input": "\"([)]\"",
+    "expectedOutput": "false",
+    "isSample": false
+   }
+  ],
+  "inputNames": [
+   "s"
+  ]
+ },
+ {
+  "id": "3",
+  "title": "Longest Substring Without Repeating Characters",
+  "slug": "longest-substring-without-repeating-characters",
+  "difficulty": "Medium",
+  "category": "Algorithms / Sliding Window",
+  "acceptanceRate": 34.2,
+  "description": "Given a string `s`, find the length of the **longest substring** without repeating characters.\n\nA **substring** is a contiguous non-empty sequence of characters within a string.",
+  "examples": [
+   {
+    "id": 1,
+    "input": "s = \"abcabcbb\"",
+    "output": "3",
+    "explanation": "The answer is \"abc\", with the length of 3."
+   },
+   {
+    "id": 2,
+    "input": "s = \"bbbbb\"",
+    "output": "1",
+    "explanation": "The answer is \"b\", with the length of 1."
+   },
+   {
+    "id": 3,
+    "input": "s = \"pwwkew\"",
+    "output": "3",
+    "explanation": "The answer is \"wke\", with the length of 3."
+   }
+  ],
+  "constraints": [
+   "0 <= s.length <= 5 * 10^4",
+   "s consists of English letters, digits, symbols and spaces."
+  ],
+  "hints": [
+   "Think about using a sliding window with two pointers.",
+   "Maintain a set of characters inside the current window."
+  ],
+  "editorial": "### Sliding Window Approach\nMaintain a sliding window [i, j]. Expand j and shrink i whenever a duplicate is encountered.\n- **Time Complexity:** O(N)\n- **Space Complexity:** O(min(M, N))",
+  "solutionApproaches": [
+   "Sliding Window with HashSet - O(N) Time, O(min(M, N)) Space (Optimal)"
+  ],
+  "starterCode": {
+   "javascript": "/**\n * @param {string} s\n * @return {number}\n */\nfunction lengthOfLongestSubstring(s) {\n    // Write your code here\n    \n};",
+   "python": "class Solution:\n    def lengthOfLongestSubstring(self, s: str) -> int:\n        # Write your code here\n        pass",
+   "cpp": "class Solution {\npublic:\n    int lengthOfLongestSubstring(string s) {\n        // Write your code here\n        \n    }\n};",
+   "java": "class Solution {\n    public int lengthOfLongestSubstring(String s) {\n        // Write your code here\n        return 0;\n    }\n}"
+  },
+  "testcases": [
+   {
+    "id": "3-1",
+    "input": "\"abcabcbb\"",
+    "expectedOutput": "3",
+    "isSample": true
+   },
+   {
+    "id": "3-2",
+    "input": "\"bbbbb\"",
+    "expectedOutput": "1",
+    "isSample": true
+   },
+   {
+    "id": "3-3",
+    "input": "\"pwwkew\"",
+    "expectedOutput": "3",
+    "isSample": true
+   },
+   {
+    "id": "3-4",
+    "input": "\"\"",
+    "expectedOutput": "0",
+    "isSample": false
+   },
+   {
+    "id": "3-5",
+    "input": "\"au\"",
+    "expectedOutput": "2",
+    "isSample": false
+   }
+  ],
+  "inputNames": [
+   "s"
+  ]
+ },
+ {
+  "id": "4",
+  "title": "Container With Most Water",
+  "slug": "container-with-most-water",
+  "difficulty": "Medium",
+  "category": "Algorithms / Two Pointers",
+  "acceptanceRate": 54.1,
+  "description": "You are given an integer array `height` of length `n`. There are `n` vertical lines drawn such that the two endpoints of the `i`th line are `(i, 0)` and `(i, height[i])`.\n\nFind two lines that together with the x-axis form a container, such that the container contains the most water.\n\nReturn *the maximum amount of water a container can store*.",
+  "examples": [
+   {
+    "id": 1,
+    "input": "height = [1,8,6,2,5,4,8,3,7]",
+    "output": "49",
+    "explanation": null
+   },
+   {
+    "id": 2,
+    "input": "height = [1,1]",
+    "output": "1",
+    "explanation": null
+   }
+  ],
+  "constraints": [
+   "n == height.length",
+   "2 <= n <= 10^5",
+   "0 <= height[i] <= 10^4"
+  ],
+  "hints": [
+   "Start with two pointers at both ends of the array.",
+   "Move the pointer with the smaller height inwardly to try and find a larger container."
+  ],
+  "editorial": "### Two Pointers Approach\nCompute area = min(height[left], height[right]) * (right - left). Move shorter bar inward.\n- **Time Complexity:** O(N)\n- **Space Complexity:** O(1)",
+  "solutionApproaches": [
+   "Two Pointer Shrinking Range - O(N) Time, O(1) Space (Optimal)"
+  ],
+  "starterCode": {
+   "javascript": "/**\n * @param {number[]} height\n * @return {number}\n */\nfunction maxArea(height) {\n    // Write your code here\n    \n};",
+   "python": "class Solution:\n    def maxArea(self, height: List[int]) -> int:\n        # Write your code here\n        pass",
+   "cpp": "class Solution {\npublic:\n    int maxArea(vector<int>& height) {\n        // Write your code here\n        \n    }\n};",
+   "java": "class Solution {\n    public int maxArea(int[] height) {\n        // Write your code here\n        return 0;\n    }\n}"
+  },
+  "testcases": [
+   {
+    "id": "4-1",
+    "input": "[1,8,6,2,5,4,8,3,7]",
+    "expectedOutput": "49",
+    "isSample": true
+   },
+   {
+    "id": "4-2",
+    "input": "[1,1]",
+    "expectedOutput": "1",
+    "isSample": true
+   },
+   {
+    "id": "4-3",
+    "input": "[4,3,2,1,4]",
+    "expectedOutput": "16",
+    "isSample": false
+   }
+  ],
+  "inputNames": [
+   "height"
+  ]
+ },
+ {
+  "id": "5",
+  "title": "Median of Two Sorted Arrays",
+  "slug": "median-of-two-sorted-arrays",
+  "difficulty": "Hard",
+  "category": "Algorithms / Binary Search",
+  "acceptanceRate": 38.9,
+  "description": "Given two sorted arrays `nums1` and `nums2` of size `m` and `n` respectively, return **the median** of the two sorted arrays.\n\nThe overall run time complexity should be **O(log(m+n))**.",
+  "examples": [
+   {
+    "id": 1,
+    "input": "nums1 = [1,3], nums2 = [2]",
+    "output": "2.00000",
+    "explanation": null
+   },
+   {
+    "id": 2,
+    "input": "nums1 = [1,2], nums2 = [3,4]",
+    "output": "2.50000",
+    "explanation": null
+   }
+  ],
+  "constraints": [
+   "0 <= m <= 1000",
+   "0 <= n <= 1000",
+   "1 <= m + n <= 2000"
+  ],
+  "hints": [
+   "Can you partition the arrays into equal left and right halves using Binary Search?"
+  ],
+  "editorial": "### Binary Search Partition Approach\nPerform binary search on partition of the smaller array such that L1 <= R2 and L2 <= R1.\n- **Time Complexity:** O(log(min(M, N)))\n- **Space Complexity:** O(1)",
+  "solutionApproaches": [
+   "Binary Search on Median Split - O(log(min(M,N))) Time, O(1) Space (Optimal)"
+  ],
+  "starterCode": {
+   "javascript": "/**\n * @param {number[]} nums1\n * @param {number[]} nums2\n * @return {number}\n */\nfunction findMedianSortedArrays(nums1, nums2) {\n    // Write your code here\n    \n};",
+   "python": "class Solution:\n    def findMedianSortedArrays(self, nums1: List[int], nums2: List[int]) -> float:\n        # Write your code here\n        pass",
+   "cpp": "class Solution {\npublic:\n    double findMedianSortedArrays(vector<int>& nums1, vector<int>& nums2) {\n        // Write your code here\n        \n    }\n};",
+   "java": "class Solution {\n    public double findMedianSortedArrays(int[] nums1, int[] nums2) {\n        // Write your code here\n        return 0.0;\n    }\n}"
+  },
+  "testcases": [
+   {
+    "id": "5-1",
+    "input": "[1,3]\n[2]",
+    "expectedOutput": "2.0",
+    "isSample": true
+   },
+   {
+    "id": "5-2",
+    "input": "[1,2]\n[3,4]",
+    "expectedOutput": "2.5",
+    "isSample": true
+   },
+   {
+    "id": "5-3",
+    "input": "[]\n[1]",
+    "expectedOutput": "1.0",
+    "isSample": false
+   }
+  ],
+  "inputNames": [
+   "nums1",
+   "nums2"
+  ]
+ }
+]
