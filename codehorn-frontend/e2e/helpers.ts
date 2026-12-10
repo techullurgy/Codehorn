@@ -19,16 +19,16 @@ export async function register(page: Page, user = freshUser()) {
 
 /** Replaces the editor content (Monaco) with the given source. */
 export async function setCode(page: Page, code: string) {
-  // Wait for the editor to hold the starter code, so nothing replaces what is typed below.
-  await page.waitForFunction(() => (window as any).monaco?.editor?.getEditors?.().some((e: any) => e.getDomNode()?.isConnected && e.getValue().includes("twoSum")));
-  // A language switch can still be swapping the starter code in on a slow machine: set, let it settle, and set again if it was overwritten.
-  const read = () => page.evaluate(() => (() => { const es = (window as any).monaco.editor.getEditors(); return es.filter((e: any) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null).at(-1) ?? es.at(-1); })().getValue());
-  for (let attempt = 0; attempt < 5; attempt++) {
-    await page.evaluate((c) => (() => { const es = (window as any).monaco.editor.getEditors(); return es.filter((e: any) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null).at(-1) ?? es.at(-1); })().setValue(c), code);
-    await page.waitForTimeout(800);
-    if ((await read()) === code) return;
+  // Only an editor that is on screen and editable counts (the submitted-source view is a read-only one): another one may be about to be removed (the console and the submissions view swap them).
+  const visible = `(() => window.monaco?.editor?.getEditors?.().filter((e) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null && !e.getOption(window.monaco.editor.EditorOption.readOnly)).at(-1))()`;
+  await page.waitForFunction(`${visible}?.getValue().includes("twoSum")`);
+  // A language switch or a remount can still swap the starter code in on a slow machine: set, let it settle, and set again if it was overwritten.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await page.evaluate(`(${visible})?.setValue(${JSON.stringify(code)})`);
+    await page.waitForTimeout(1000);
+    if ((await page.evaluate(`(${visible})?.getValue()`)) === code) return;
   }
-  expect(await read()).toBe(code);
+  expect(await page.evaluate(`(${visible})?.getValue()`)).toBe(code);
 }
 
 export const PY_OK = `class Solution:
