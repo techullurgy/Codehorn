@@ -30,14 +30,17 @@ export const SubmitCodeButton = () => {
   const { mutate: submitUserCode, isPending: isSubmitting } =
     useMutation<Submission>({
       mutationKey: ["problem", slug, "submit-code"],
-      mutationFn: async () =>
-        submitUserCodeAction({
+      mutationFn: async () => {
+        const result = await submitUserCodeAction({
           slug,
           language,
           code: code ?? "",
           inputNames,
           contestId: contestId ?? undefined,
-        }),
+        });
+        if (result.ok === false) throw new Error(result.message);
+        return result.value;
+      },
       onMutate: () => {
         addToLeftTabs("submission-mutation");
       },

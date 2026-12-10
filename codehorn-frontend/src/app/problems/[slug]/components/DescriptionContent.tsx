@@ -5,11 +5,13 @@ import { Trophy } from "lucide-react";
 
 type DescriptionContentProps = {
   isDailyChallenge: boolean;
+  /** Set when the problem was opened from a contest. */
+  contestId?: string | null;
   problem: Problem;
 };
 
 // DescriptionContent
-export default ({ isDailyChallenge, problem }: DescriptionContentProps) => {
+export default ({ isDailyChallenge, contestId, problem }: DescriptionContentProps) => {
   const processInputs = (inputs: Record<string, string>) =>
     Object.entries(inputs)
       .map(([key, value]) => `${key} = ${value}`)
@@ -29,6 +31,15 @@ export default ({ isDailyChallenge, problem }: DescriptionContentProps) => {
               Today's Daily Challenge
             </span>
           </div>
+        )}
+        {contestId && (
+          <a
+            href={`/contests/${contestId}`}
+            id="contest-badge"
+            className="flex items-center space-x-2 bg-brand/10 border border-brand/40 rounded-md px-3 py-1.5 text-accent max-w-max text-xs font-bold hover:bg-brand/20"
+          >
+            <span>Contest problem · back to the contest</span>
+          </a>
         )}
         <div className="flex flex-wrap items-center gap-2.5">
           <span

@@ -27,12 +27,14 @@ export async function readToken(): Promise<string | undefined> {
 
 /** Calls the gateway and returns the parsed JSON. Throws [BackendError] on a non 2xx answer. */
 export async function backend<T>(path: string, { method = "GET", body, auth = true }: Options = {}): Promise<T> {
+  const token = auth ? await readToken() : undefined
+  return call<T>(path, { method, body }, token, auth)
+}
+
+async function call<T>(path: string, { method, body }: Pick<Options, "method" | "body">, token: string | undefined, retryAnonymously: boolean): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" }
   if (body !== undefined) headers["Content-Type"] = "application/json"
-  if (auth) {
-    const token = await readToken()
-    if (token) headers.Authorization = `Bearer ${token}`
-  }
+  if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
   try {
@@ -48,6 +50,11 @@ export async function backend<T>(path: string, { method = "GET", body, auth = tr
 
   const text = await response.text()
   const json = text ? safeJson(text) : null
+  // The gateway refuses a whole request for a token that expired. The pages that need no login must keep working
+  // (the person is simply logged out), so ask again without it (reads only: a submit must never silently become an anonymous one); the ones that do need a login will answer 401 themselves.
+  if (response.status === 401 && token && retryAnonymously && method === "GET" && json?.code === "INVALID_TOKEN") {
+    return call<T>(path, { method, body }, undefined, false)
+  }
   if (!response.ok) {
     const message = json?.message ?? json?.details ?? json?.error ?? `Backend answered ${response.status}`
     throw new BackendError(response.status, json?.code ?? `HTTP_${response.status}`, message)

@@ -13,161 +13,248 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-data class ContestProblemInput(val problemSlug: String = "", val points: Int = 0, val order: Int? = null)
-data class CreateContestRequest(val title: String = "", val description: String = "", val startTime: Instant? = null, val durationMinutes: Int = 0, val problems: List<ContestProblemInput> = emptyList())
+data class ContestProblemInput(val problemSlug: String = "", val points: Int = 1, val order: Int? = null)
+data class CreateContestRequest(val title: String = "", val description: String = "", val startTime: Instant? = null, val durationMinutes: Long = 0, val problems: List<ContestProblemInput> = emptyList())
 data class ContestRegisterRequest(val displayName: String? = null)
-data class ContestProblemDto(val problemSlug: String, val points: Int, val order: Int)
-data class ContestSummaryDto(val id: String, val title: String, val description: String, val startTime: Instant, val endTime: Instant, val durationMinutes: Int, val status: ContestStatus, val registeredCount: Int, val problemCount: Int, val registered: Boolean?)
-data class ContestDetailDto(val id: String, val title: String, val description: String, val startTime: Instant, val endTime: Instant, val durationMinutes: Int, val status: ContestStatus, val registeredCount: Int, val registered: Boolean?, val problems: List<ContestProblemDto>)
-data class ContestStatsDto(val registeredCount: Int, val participantCount: Int, val submissionCount: Int, val acceptedCount: Int)
-data class ProblemProgressDto(val problemSlug: String, val solved: Boolean, val attempts: Int, val points: Int, val solvedAt: Instant?)
-data class LeaderboardEntryDto(val rank: Int, val userId: String, val displayName: String, val score: Int, val penaltyMinutes: Long, val problems: List<ProblemProgressDto>)
-data class LeaderboardDto(val contestId: String, val total: Int, val entries: List<LeaderboardEntryDto>)
-data class LeaderboardEventDto(val contestId: String, val type: String, val leaderboard: LeaderboardDto)
+data class ContestProblemDto(val problemSlug: String, val points: Int, val order: Int, val fromContest: Boolean = true, val contestId: String)
+data class ContestSummaryDto(
+    val id: String, val title: String, val status: ContestStatus, val startTime: Instant, val endTime: Instant, val registrationClosesAt: Instant,
+    val problemCount: Int, val registeredCount: Int, val attendingCount: Int
+)
+data class ContestDetailDto(
+    val id: String, val title: String, val description: String, val status: ContestStatus, val startTime: Instant, val endTime: Instant,
+    val durationMinutes: Long, val registrationClosesAt: Instant, val registrationOpen: Boolean, val registered: Boolean?, val problemCount: Int,
+    val problems: List<ContestProblemDto>, val registeredCount: Int, val attendingCount: Int
+)
+data class ContestStatsDto(val contestId: String, val status: ContestStatus, val registeredCount: Int, val attendingCount: Int, val startTime: Instant, val endTime: Instant, val serverTime: Instant)
+data class ProblemProgressDto(val solved: Boolean, val wrongAttempts: Int, val solvedAfterSeconds: Long?)
+data class LeaderboardEntryDto(
+    val rank: Int, val userId: String, val displayName: String, val score: Int, val solvedCount: Int, val penaltySeconds: Long,
+    val problems: Map<String, ProblemProgressDto>
+)
+data class LeaderboardDto(val contestId: String, val totalParticipants: Int, val updatedAt: Instant, val entries: List<LeaderboardEntryDto>)
+data class LeaderboardEventDto(val leaderboard: LeaderboardDto, val me: LeaderboardEntryDto?)
 
 class Contest(
-    val id: String, val title: String, val description: String, val start: Instant, val duration: Int, val problems: List<ContestProblemDto>,
-    var cancelled: Boolean = false
+    val id: String, val title: String, val description: String, val start: Instant, val duration: Long, val registrationClosesAt: Instant,
+    val problems: List<ContestProblemDto>, var cancelled: Boolean = false
 ) {
-    val end: Instant get() = start.plus(Duration.ofMinutes(duration.toLong()))
-    val registered = ConcurrentHashMap<String, String>()
-    class Attempt { var attempts = 0; var solvedAt: Instant? = null }
-    val attempts = ConcurrentHashMap<String, ConcurrentHashMap<String, Attempt>>()
-    var submissions = 0; var accepted = 0
+    val end: Instant get() = start.plus(Duration.ofMinutes(duration))
+    val registered = java.util.Collections.synchronizedMap(LinkedHashMap<String, String>())
+    class Progress { var wrong = 0; var solvedAt: Instant? = null }
+    val board = HashMap<String, MutableMap<String, Progress>>()
+    var updatedAt: Instant = Instant.EPOCH
 }
+
+private class Listener(val contestId: String, val userId: String?, val emitter: SseEmitter)
 
 @Component
 class Contests(private val clock: FakeClock, private val problems: Problems) : Resettable {
     private val store = ConcurrentHashMap<String, Contest>()
-    private val listeners = CopyOnWriteArrayList<Pair<String, SseEmitter>>()
-    private val registrationCloses = Duration.ofMinutes(5)
+    private val listeners = CopyOnWriteArrayList<Listener>()
+    private val registrationCutoff = Duration.ofMinutes(15)
+    private val wrongAttemptPenaltySeconds = 300L
 
-    override fun reset() { store.clear(); listeners.clear() }
+    init { reset() }
+
+    override fun reset() {
+        listeners.forEach { try { it.emitter.complete() } catch (_: Exception) {} }
+        listeners.clear(); store.clear()
+        seed()
+    }
+
+    /** One contest to register for, one that already ended with a leaderboard: a client has something to show out of the box. */
+    private fun seed() {
+        val now = clock.now()
+        val slugs = problems.all().map { it.slug }
+        if (slugs.size < 2) return
+        fun problemsOf(id: String, vararg pts: Pair<String, Int>) = pts.mapIndexed { i, (s, p) -> ContestProblemDto(s, p, i + 1, contestId = id) }
+        val upcoming = Contest("weekly-1", "Weekly Contest 1", "Four problems, ninety minutes. Registration closes 15 minutes before the start.",
+            now.plus(Duration.ofDays(2)), 90, now.plus(Duration.ofDays(2)).minus(registrationCutoff), problemsOf("weekly-1", slugs[0] to 3, slugs[1] to 4))
+        store[upcoming.id] = upcoming
+        val startedAt = now.minus(Duration.ofDays(1))
+        val past = Contest("warmup-1", "Warm-up Contest", "A short one that is already over; its leaderboard stays.", startedAt, 60,
+            startedAt.minus(registrationCutoff), problemsOf("warmup-1", slugs[0] to 3, slugs[1] to 4))
+        listOf("ada" to 10L, "grace" to 25L, "linus" to 40L).forEach { (name, min) ->
+            past.registered[name] = name
+            val first = past.board.getOrPut(name) { LinkedHashMap() }.getOrPut(slugs[0]) { Contest.Progress() }
+            first.solvedAt = startedAt.plus(Duration.ofMinutes(min))
+            if (name != "linus") past.board[name]!!.getOrPut(slugs[1]) { Contest.Progress() }.apply { wrong = 1; solvedAt = startedAt.plus(Duration.ofMinutes(min + 20)) }
+        }
+        past.updatedAt = startedAt.plus(Duration.ofMinutes(60))
+        store[past.id] = past
+    }
 
     private fun statusOf(c: Contest): ContestStatus {
         val now = clock.now()
         return when {
             c.cancelled -> ContestStatus.CANCELLED
-            now >= c.end -> ContestStatus.ENDED
-            now >= c.start -> ContestStatus.LIVE
-            now >= c.start.minus(registrationCloses) -> ContestStatus.REGISTRATION_CLOSED
-            else -> ContestStatus.REGISTRATION_OPEN
+            now.isBefore(c.registrationClosesAt) -> ContestStatus.REGISTRATION_OPEN
+            now.isBefore(c.start) -> ContestStatus.REGISTRATION_CLOSED
+            now.isBefore(c.end) -> ContestStatus.LIVE
+            else -> ContestStatus.ENDED
         }
     }
 
     private fun get(id: String) = store[id] ?: throw notFound("CONTEST_NOT_FOUND", "Contest $id not found")
 
-    fun create(r: CreateContestRequest): ContestDetailDto {
+    fun create(r: CreateContestRequest, adminId: String?): ContestDetailDto {
         if (r.title.isBlank()) throw badRequest("INVALID_TITLE", "Title must not be blank")
-        if (r.durationMinutes < 1 || r.durationMinutes > 24 * 60) throw badRequest("INVALID_DURATION", "Duration must be between 1 and 1440 minutes")
-        if (r.startTime == null) throw badRequest("INVALID_REQUEST", "startTime is required")
-        if (r.problems.isEmpty() || r.problems.size > 10) throw badRequest("INVALID_PROBLEM_COUNT", "A contest needs 1 to 10 problems")
-        if (r.problems.any { it.points < 1 }) throw badRequest("INVALID_POINTS", "Points must be positive")
-        if (r.problems.map { it.problemSlug }.toSet().size != r.problems.size) throw badRequest("DUPLICATE_PROBLEM", "A problem can appear once")
-        val list = r.problems.mapIndexed { i, p ->
-            val found = problems.find(p.problemSlug) ?: throw badRequest("INVALID_PROBLEM", "Problem '${p.problemSlug}' does not exist")
-            ContestProblemDto(found.slug, p.points, p.order ?: (i + 1))
-        }.sortedBy { it.order }
-        val c = Contest(UUID.randomUUID().toString(), r.title, r.description, r.startTime, r.durationMinutes, list)
-        store[c.id] = c
-        return detail(c.id, null, admin = true)
+        if (r.durationMinutes <= 0) throw badRequest("INVALID_DURATION", "Duration must be positive")
+        if (r.problems.isEmpty() || r.problems.size > 10) throw badRequest("INVALID_PROBLEM_COUNT", "A contest needs 1-10 problems (usually 4)")
+        if (r.problems.any { it.problemSlug.isBlank() }) throw badRequest("INVALID_PROBLEM", "Problem slug must not be blank")
+        if (r.problems.any { it.points <= 0 }) throw badRequest("INVALID_POINTS", "Problem points must be positive")
+        if (r.problems.map { it.problemSlug }.toSet().size != r.problems.size) throw badRequest("DUPLICATE_PROBLEM", "A problem can only appear once in a contest")
+        val start = r.startTime ?: throw badRequest("INVALID_REQUEST", "startTime is required")
+        val closes = start.minus(registrationCutoff)
+        if (!closes.isAfter(clock.now())) throw badRequest("START_TOO_SOON", "Contest must start more than 15 minutes from now so users can register")
+        val id = UUID.randomUUID().toString()
+        val list = r.problems.mapIndexed { i, p -> ContestProblemDto(p.problemSlug.trim(), p.points, p.order ?: (i + 1), contestId = id) }.sortedBy { it.order }
+        store[id] = Contest(id, r.title.trim(), r.description, start, r.durationMinutes, closes, list)
+        return detail(id, adminId, forAdmin = true)
     }
 
-    fun cancel(id: String) { get(id).cancelled = true }
+    fun cancel(id: String, adminId: String?): ContestDetailDto {
+        val c = get(id)
+        when (statusOf(c)) {
+            ContestStatus.CANCELLED -> {}
+            ContestStatus.LIVE, ContestStatus.ENDED -> throw conflict("CONTEST_STARTED", "A contest that has started cannot be cancelled")
+            else -> c.cancelled = true
+        }
+        return detail(id, adminId, forAdmin = true)
+    }
 
-    fun summary(c: Contest, userId: String?) = ContestSummaryDto(c.id, c.title, c.description, c.start, c.end, c.duration, statusOf(c), c.registered.size, c.problems.size, userId?.let { c.registered.containsKey(it) })
+    private fun attending(c: Contest) = listeners.filter { it.contestId == c.id && it.userId != null && c.registered.containsKey(it.userId) }.map { it.userId }.toSet().size
 
-    fun list(status: ContestStatus?, userId: String?) = store.values.filter { status == null || statusOf(it) == status }.sortedBy { it.start }.map { summary(it, userId) }
+    fun list(status: ContestStatus?) = store.values.filter { status == null || statusOf(it) == status }.sortedByDescending { it.start }.map {
+        ContestSummaryDto(it.id, it.title, statusOf(it), it.start, it.end, it.registrationClosesAt, it.problems.size, it.registered.size, attending(it))
+    }
 
-    fun detail(id: String, userId: String?, admin: Boolean = false): ContestDetailDto {
+    fun detail(id: String, userId: String?, forAdmin: Boolean = false): ContestDetailDto {
         val c = get(id); val st = statusOf(c)
-        val visible = admin || st == ContestStatus.LIVE || st == ContestStatus.ENDED
-        return ContestDetailDto(c.id, c.title, c.description, c.start, c.end, c.duration, st, c.registered.size, userId?.let { c.registered.containsKey(it) }, if (visible) c.problems else emptyList())
+        val visible = forAdmin || st == ContestStatus.LIVE || st == ContestStatus.ENDED
+        return ContestDetailDto(c.id, c.title, c.description, st, c.start, c.end, c.duration, c.registrationClosesAt, st == ContestStatus.REGISTRATION_OPEN,
+            userId?.let { c.registered.containsKey(it) }, c.problems.size, if (visible) c.problems else emptyList(), c.registered.size, attending(c))
+    }
+
+    private fun ensureRegistrationOpen(c: Contest) {
+        when (statusOf(c)) {
+            ContestStatus.REGISTRATION_OPEN -> {}
+            ContestStatus.CANCELLED -> throw conflict("CONTEST_CANCELLED", "This contest was cancelled")
+            else -> throw conflict("REGISTRATION_CLOSED", "Registration closed 15 minutes before the contest start")
+        }
     }
 
     fun register(id: String, p: Principal, displayName: String?): ContestDetailDto {
         val c = get(id)
-        when (statusOf(c)) {
-            ContestStatus.CANCELLED -> throw conflict("CONTEST_CANCELLED", "Contest was cancelled")
-            ContestStatus.LIVE, ContestStatus.ENDED, ContestStatus.REGISTRATION_CLOSED -> throw conflict("CONTEST_STARTED", "Registration is closed")
-            else -> {}
+        ensureRegistrationOpen(c)
+        val name = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: p.userId
+        synchronized(c.registered) {
+            if (c.registered.containsKey(p.userId)) throw conflict("ALREADY_REGISTERED", "You are already registered for this contest")
+            c.registered[p.userId] = name
         }
-        if (c.registered.putIfAbsent(p.userId, displayName?.takeIf { it.isNotBlank() } ?: p.username) != null) throw conflict("ALREADY_REGISTERED", "Already registered")
         return detail(id, p.userId)
     }
 
-    fun unregister(id: String, p: Principal) {
+    fun unregister(id: String, p: Principal): ContestDetailDto {
         val c = get(id)
-        if (statusOf(c) !in setOf(ContestStatus.REGISTRATION_OPEN)) throw conflict("CONTEST_STARTED", "Registration is closed")
-        if (c.registered.remove(p.userId) == null) throw conflict("NOT_REGISTERED", "Not registered")
+        ensureRegistrationOpen(c)
+        if (c.registered.remove(p.userId) == null) throw notFound("NOT_REGISTERED", "You are not registered for this contest")
+        return detail(id, p.userId)
     }
 
-    fun stats(id: String): ContestStatsDto { val c = get(id); return ContestStatsDto(c.registered.size, c.attempts.size, c.submissions, c.accepted) }
+    fun stats(id: String): ContestStatsDto { val c = get(id); return ContestStatsDto(c.id, statusOf(c), c.registered.size, attending(c), c.start, c.end, clock.now()) }
 
     /** What a submission to [contestId] is for; the submissions part only asks. */
     fun kindFor(userId: String, contestId: String, slug: String): SubmissionKind {
         val c = store[contestId] ?: throw notFound("CONTEST_NOT_FOUND", "Contest $contestId not found")
         if (c.problems.none { it.problemSlug == slug }) throw badRequest("PROBLEM_NOT_IN_CONTEST", "Problem '$slug' is not part of this contest")
         return when (statusOf(c)) {
-            ContestStatus.CANCELLED -> throw conflict("CONTEST_CANCELLED", "Contest was cancelled")
+            ContestStatus.CANCELLED -> throw conflict("CONTEST_CANCELLED", "This contest was cancelled")
             ContestStatus.ENDED -> SubmissionKind.PAST_CONTEST
             ContestStatus.LIVE -> if (c.registered.containsKey(userId)) SubmissionKind.CONTEST else throw forbidden("NOT_REGISTERED", "You are not registered for this contest")
-            else -> throw conflict("CONTEST_NOT_LIVE", "The contest has not started")
+            else -> throw conflict("CONTEST_NOT_LIVE", "The contest has not started yet")
         }
     }
 
     fun record(contestId: String, userId: String, slug: String, accepted: Boolean, at: Instant) {
         val c = store[contestId] ?: return
-        c.submissions++
-        val a = c.attempts.computeIfAbsent(userId) { ConcurrentHashMap() }.computeIfAbsent(slug) { Contest.Attempt() }
-        if (a.solvedAt == null) { a.attempts++; if (accepted) { a.solvedAt = at; c.accepted++ } }
-        val board = leaderboard(contestId, 100, 0)
-        listeners.filter { it.first == contestId }.forEach { (_, e) -> try { e.send(SseEmitter.event().name("leaderboard").data(LeaderboardEventDto(contestId, "UPDATE", board))) } catch (ex: Exception) { listeners.removeIf { it.second === e } } }
+        if (at.isBefore(c.start) || !at.isBefore(c.end) || !c.registered.containsKey(userId)) return
+        synchronized(c) {
+            val progress = c.board.getOrPut(userId) { LinkedHashMap() }.getOrPut(slug) { Contest.Progress() }
+            if (progress.solvedAt != null) return
+            if (accepted) progress.solvedAt = at else progress.wrong++
+            c.updatedAt = clock.now()
+        }
+        listeners.filter { it.contestId == contestId }.forEach { push(it, c) }
     }
 
-    fun leaderboard(id: String, limit: Int, offset: Int): LeaderboardDto {
+    private fun ranked(c: Contest): List<LeaderboardEntryDto> {
+        val points = c.problems.associate { it.problemSlug to it.points }
+        data class Row(val userId: String, val score: Int, val solved: Int, val penalty: Long, val make: (Int) -> LeaderboardEntryDto)
+        val rows = synchronized(c) {
+            c.board.map { (uid, per) ->
+                val solved = per.filterValues { it.solvedAt != null }
+                val score = solved.keys.sumOf { points[it] ?: 0 }
+                val last = solved.values.maxOfOrNull { Duration.between(c.start, it.solvedAt!!).seconds } ?: 0L
+                val penalty = if (solved.isEmpty()) 0L else last + solved.values.sumOf { it.wrong } * wrongAttemptPenaltySeconds
+                val name = c.registered[uid] ?: uid
+                Row(uid, score, solved.size, penalty) { rank ->
+                    LeaderboardEntryDto(rank, uid, name, score, solved.size, penalty, c.problems.associate { p ->
+                        val pr = per[p.problemSlug]
+                        p.problemSlug to ProblemProgressDto(pr?.solvedAt != null, pr?.wrong ?: 0, pr?.solvedAt?.let { Duration.between(c.start, it).seconds })
+                    })
+                }
+            }
+        }
+        val sorted = rows.sortedWith(compareByDescending<Row> { it.score }.thenBy { if (it.solved == 0) Long.MAX_VALUE else it.penalty }.thenBy { it.userId })
+        var lastKey: Pair<Int, Long>? = null; var lastRank = 0
+        return sorted.mapIndexed { i, r -> val k = r.score to r.penalty; if (k != lastKey) { lastRank = i + 1; lastKey = k }; r.make(lastRank) }
+    }
+
+    fun leaderboard(id: String, limit: Int?, offset: Int): LeaderboardDto {
+        val c = get(id); val all = ranked(c)
+        return LeaderboardDto(id, all.size, if (c.updatedAt == Instant.EPOCH) clock.now() else c.updatedAt, all.drop(offset.coerceAtLeast(0)).take((limit ?: 100).coerceIn(1, 1000)))
+    }
+
+    private fun push(l: Listener, c: Contest) {
+        try {
+            val board = leaderboard(c.id, 100, 0)
+            l.emitter.send(SseEmitter.event().name("leaderboard").data(LeaderboardEventDto(board, l.userId?.let { u -> ranked(c).find { it.userId == u } })))
+            l.emitter.send(SseEmitter.event().name("stats").data(stats(c.id)))
+        } catch (e: Exception) { listeners.remove(l) }
+    }
+
+    fun subscribe(id: String, userId: String?): SseEmitter {
         val c = get(id)
-        val rows = c.registered.map { (uid, name) ->
-            val mine = c.attempts[uid]
-            val progress = c.problems.map { p -> val a = mine?.get(p.problemSlug); ProblemProgressDto(p.problemSlug, a?.solvedAt != null, a?.attempts ?: 0, if (a?.solvedAt != null) p.points else 0, a?.solvedAt) }
-            val penalty = progress.sumOf { pr -> if (pr.solved) Duration.between(c.start, pr.solvedAt).toMinutes() + (pr.attempts - 1) * 5L else 0L }
-            Triple(uid, name, progress) to penalty
-        }.sortedWith(compareByDescending<Pair<Triple<String, String, List<ProblemProgressDto>>, Long>> { it.first.third.sumOf { p -> p.points } }.thenBy { it.second })
-        val entries = rows.mapIndexed { i, (t, pen) -> LeaderboardEntryDto(i + 1, t.first, t.second, t.third.sumOf { it.points }, pen, t.third) }
-        return LeaderboardDto(id, entries.size, entries.drop(offset.coerceAtLeast(0)).take(limit.coerceIn(1, 500)))
-    }
-
-    fun subscribe(id: String): SseEmitter {
-        get(id)
-        val e = SseEmitter(0L)
-        listeners.add(id to e)
-        e.onCompletion { listeners.removeIf { it.second === e } }
-        e.send(SseEmitter.event().name("leaderboard").data(LeaderboardEventDto(id, "SNAPSHOT", leaderboard(id, 100, 0))))
-        return e
+        val l = Listener(id, userId, SseEmitter(0L))
+        listeners.add(l)
+        l.emitter.onCompletion { listeners.remove(l) }; l.emitter.onTimeout { listeners.remove(l) }; l.emitter.onError { listeners.remove(l) }
+        push(l, c)
+        return l.emitter
     }
 }
 
 @RestController
 @RequestMapping("/api/contests")
 class ContestsController(private val contests: Contests) {
-    @GetMapping fun list(@RequestParam(required = false) status: ContestStatus?, req: HttpServletRequest) = contests.list(status, req.principal()?.userId)
+    @GetMapping fun list(@RequestParam(required = false) status: ContestStatus?) = contests.list(status)
     @GetMapping("/{id}") fun get(@PathVariable id: String, req: HttpServletRequest) = contests.detail(id, req.principal()?.userId)
     @GetMapping("/{id}/stats") fun stats(@PathVariable id: String) = contests.stats(id)
     @PostMapping("/{id}/register")
     fun register(@PathVariable id: String, @RequestBody(required = false) body: ContestRegisterRequest?, req: HttpServletRequest): ResponseEntity<ContestDetailDto> =
         ResponseEntity.status(HttpStatus.CREATED).body(contests.register(id, req.requireUser(), body?.displayName))
-    @DeleteMapping("/{id}/register")
-    fun unregister(@PathVariable id: String, req: HttpServletRequest): ResponseEntity<Void> { contests.unregister(id, req.requireUser()); return ResponseEntity.noContent().build() }
+    @DeleteMapping("/{id}/register") fun unregister(@PathVariable id: String, req: HttpServletRequest) = contests.unregister(id, req.requireUser())
     @GetMapping("/{id}/leaderboard")
-    fun leaderboard(@PathVariable id: String, @RequestParam(defaultValue = "50") limit: Int, @RequestParam(defaultValue = "0") offset: Int) = contests.leaderboard(id, limit, offset)
+    fun leaderboard(@PathVariable id: String, @RequestParam(required = false) limit: Int?, @RequestParam(defaultValue = "0") offset: Int) = contests.leaderboard(id, limit, offset)
     @GetMapping("/{id}/leaderboard/stream", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
-    fun stream(@PathVariable id: String): SseEmitter = contests.subscribe(id)
+    fun stream(@PathVariable id: String, req: HttpServletRequest): SseEmitter = contests.subscribe(id, req.principal()?.userId)
 }
 
 @RestController
 @RequestMapping("/api/admin/contests")
 class AdminContestsController(private val contests: Contests) {
-    @PostMapping fun create(@RequestBody r: CreateContestRequest): ResponseEntity<ContestDetailDto> = ResponseEntity.status(HttpStatus.CREATED).body(contests.create(r))
-    @GetMapping("/{id}") fun get(@PathVariable id: String) = contests.detail(id, null, admin = true)
-    @DeleteMapping("/{id}") fun cancel(@PathVariable id: String): ResponseEntity<Void> { contests.cancel(id); return ResponseEntity.noContent().build() }
+    @PostMapping fun create(@RequestBody r: CreateContestRequest, req: HttpServletRequest): ResponseEntity<ContestDetailDto> = ResponseEntity.status(HttpStatus.CREATED).body(contests.create(r, req.principal()?.userId))
+    @GetMapping("/{id}") fun get(@PathVariable id: String, req: HttpServletRequest) = contests.detail(id, req.principal()?.userId, forAdmin = true)
+    @DeleteMapping("/{id}") fun cancel(@PathVariable id: String, req: HttpServletRequest) = contests.cancel(id, req.principal()?.userId)
 }

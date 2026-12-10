@@ -258,10 +258,13 @@ jobs:
           npm ci
           npm run build
 
+      # Everything in e2e/, plus e2e/fake: contests, the daily challenge, profile and submissions in every state
+      # (clock moved, contest live / ended / cancelled, tokens expired, backend failing), which only the fake can produce.
       - name: Browser tests
         working-directory: codehorn-frontend
         env:
           GATEWAY_API_URL: http://localhost:8080
+          FAKE_SERVER_URL: http://localhost:8080
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
           npx playwright install --with-deps chromium

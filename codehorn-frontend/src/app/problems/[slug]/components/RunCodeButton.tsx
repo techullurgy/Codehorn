@@ -18,8 +18,11 @@ export const RunCodeButton = () => {
 
   const { mutate: runUserCode, isPending: isRunning } = useMutation<RunOutcome>({
     mutationKey: ["problem", slug, "run-code"],
-    mutationFn: async () =>
-      runUserCodeAction({ slug, language, code: code ?? "", testcases, inputNames }),
+    mutationFn: async () => {
+      const result = await runUserCodeAction({ slug, language, code: code ?? "", testcases, inputNames });
+      if (result.ok === false) throw new Error(result.message);
+      return result.value;
+    },
     onMutate: () => {
       switchToConsoleTab("testresults");
     },

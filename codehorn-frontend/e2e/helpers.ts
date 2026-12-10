@@ -21,7 +21,7 @@ export async function register(page: Page, user = freshUser()) {
 export async function setCode(page: Page, code: string) {
   // Only an editor that is on screen and editable counts (the submitted-source view is a read-only one): another one may be about to be removed (the console and the submissions view swap them).
   const visible = `(() => window.monaco?.editor?.getEditors?.().filter((e) => e.getDomNode()?.isConnected && e.getDomNode().offsetParent !== null && !e.getOption(window.monaco.editor.EditorOption.readOnly)).at(-1))()`;
-  await page.waitForFunction(`${visible}?.getValue().includes("twoSum")`);
+  await page.waitForFunction(`(${visible})?.getValue().length > 0`);
   // A language switch or a remount can still swap the starter code in on a slow machine: set, let it settle, and set again if it was overwritten.
   for (let attempt = 0; attempt < 6; attempt++) {
     await page.evaluate(`(${visible})?.setValue(${JSON.stringify(code)})`);

@@ -57,3 +57,17 @@ problem while logged in → `DAILY_CHALLENGE`; otherwise `NORMAL`. Points: 10/20
 | `POST /faults`, `GET /faults`, `DELETE /faults[/{id}]` | `{"path":"/api/problems/**","method":"GET","status":503,"body":"...","delayMillis":0,"remaining":1}` |
 | `POST /tokens` | `{"userId":"demo-1","ttlSeconds":-1}`: a token for any user (negative lifetime: already expired) |
 | `POST /scenarios/{empty\|seeded}` | reset, then no problems at all, or the seed |
+
+## Seed contests
+
+`weekly-1` (registration open, starts in two days) and `warmup-1` (ended yesterday, leaderboard: ada, grace, linus), so a client has
+something to show before anything is created. Contest rules are the real contest-service's: registration closes 15 minutes
+before the start (`REGISTRATION_CLOSED`), a contest must start more than 15 minutes ahead (`START_TOO_SOON`), a started one cannot
+be cancelled (`CONTEST_STARTED`), the leaderboard ranks by score then penalty (last solve time plus 5 minutes per wrong attempt), and
+`/leaderboard/stream` sends `leaderboard` (`{leaderboard, me}`) and `stats` events.
+
+## Browser tests that need it
+
+`codehorn-frontend/e2e/fake/*.spec.ts` run only when `FAKE_SERVER_URL` is set (CI job `frontend-on-fake-server`):
+
+    FAKE_SERVER_URL=http://localhost:8080 GATEWAY_API_URL=http://localhost:8080 npx playwright test

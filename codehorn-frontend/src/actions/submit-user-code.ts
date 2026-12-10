@@ -14,14 +14,17 @@ export type SubmitRequest = {
 }
 
 /** The "Submit" button: judged against all testcases. Works without a login (practice); with one, daily challenge and contest rules apply. */
-export const submitUserCode: (request: SubmitRequest) => Promise<Submission> = async ({ slug, language, code, inputNames, contestId }) => {
+/** Errors come back as a value: the message of an error thrown by a server action is hidden in a production build. */
+export type SubmitResult = { ok: true, value: Submission } | { ok: false, message: string }
+
+export const submitUserCode: (request: SubmitRequest) => Promise<SubmitResult> = async ({ slug, language, code, inputNames, contestId }) => {
   try {
     const result = await backend<ApiSubmitResult>("/api/submit", {
       method: "POST",
       body: { problemSlug: slug, language, code, contestId },
     })
-    return toSubmissionFromSubmit(result, inputNames)
+    return { ok: true, value: toSubmissionFromSubmit(result, inputNames) }
   } catch (e) {
-    throw new Error(e instanceof BackendError ? e.message : "Could not submit the code")
+    return { ok: false, message: e instanceof BackendError ? e.message : "Could not submit the code" }
   }
 }

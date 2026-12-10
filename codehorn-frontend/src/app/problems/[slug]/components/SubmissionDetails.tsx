@@ -94,6 +94,19 @@ export default ({ submissionId }: SubmissionDetailsProps) => {
             <p className="text-xs text-zinc-400 font-medium font-sans">
               {percentPassed}% testcases passed
             </p>
+            {submission.kind && submission.kind !== "NORMAL" && (
+              <p
+                id="submission-kind"
+                data-kind={submission.kind}
+                className="text-[11px] font-bold uppercase tracking-wider text-accent"
+              >
+                {submission.kind === "DAILY_CHALLENGE"
+                  ? "Counts for today's daily challenge"
+                  : submission.kind === "CONTEST"
+                    ? "Counted in the contest"
+                    : "Past contest · practice only"}
+              </p>
+            )}
           </div>
         </div>
 

@@ -40,7 +40,7 @@ export default async ({ params, searchParams }: ProblemPlaygroundPageProps) => {
   const LeftPanelElement = (
     <LeftPanel
       descriptionElement={
-        <DescriptionContent isDailyChallenge={daily?.problemSlug === slug} problem={problem} />
+        <DescriptionContent isDailyChallenge={daily?.problemSlug === slug} contestId={contestId} problem={problem} />
       }
       editorialElement={<EditorialContent editorial={problem.editorial} />}
       submissionsElement={<SubmissionsContent />}

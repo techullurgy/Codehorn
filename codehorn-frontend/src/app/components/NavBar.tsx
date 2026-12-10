@@ -1,4 +1,4 @@
-import { Library, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import Link from "next/link";
 import { getSession } from "../../actions/auth";
 import { fetchTotalProblemsCount } from "../../actions/fetch-total-problems-count";
@@ -6,6 +6,7 @@ import { fetchUserDashboard } from "../../actions/fetch-user-dashboard";
 import { ThemeSwitcher } from "../../components/ThemeSwitcher";
 import { LogoutButton } from "./LogoutButton";
 import { LogoMark, Wordmark } from "./Logo";
+import { NavLinks } from "./NavLinks";
 
 export default async function NavBar() {
   const session = await getSession();
@@ -25,16 +26,7 @@ export default async function NavBar() {
           <Wordmark />
         </Link>
 
-        <nav className="flex items-center gap-1">
-          <Link
-            id="navbar-problems-tab"
-            href="/problems"
-            className="relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-100 hover:bg-zinc-900 transition-colors after:absolute after:left-3 after:right-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-brand"
-          >
-            <Library className="w-3.5 h-3.5 text-accent" />
-            <span className="hidden sm:inline">Problems</span>
-          </Link>
-        </nav>
+        <NavLinks />
       </div>
 
       <div className="flex items-center gap-3 md:gap-4">
@@ -65,15 +57,19 @@ export default async function NavBar() {
         <div className="flex items-center gap-2 border-l border-zinc-800 pl-3 md:pl-4 h-8" id="navbar-account">
           {session ? (
             <>
-              <div
-                className="w-8 h-8 rounded-full bg-brand text-brand-ink flex items-center justify-center font-extrabold text-[11px]"
-                title={session.email}
+              <Link
+                href="/profile"
+                id="navbar-profile"
+                className="flex items-center gap-2 rounded-full hover:opacity-90"
+                title={`${session.email} · your profile`}
               >
-                {session.username.slice(0, 2).toUpperCase()}
-              </div>
-              <span className="hidden md:inline text-xs font-semibold text-zinc-200" id="navbar-username">
-                {session.username}
-              </span>
+                <span className="w-8 h-8 rounded-full bg-brand text-brand-ink flex items-center justify-center font-extrabold text-[11px]">
+                  {session.username.slice(0, 2).toUpperCase()}
+                </span>
+                <span className="hidden md:inline text-xs font-semibold text-zinc-200" id="navbar-username">
+                  {session.username}
+                </span>
+              </Link>
               <LogoutButton />
             </>
           ) : (

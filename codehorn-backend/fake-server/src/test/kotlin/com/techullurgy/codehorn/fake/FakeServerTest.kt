@@ -123,4 +123,24 @@ class FakeServerTest {
         call("POST", "/__fake/scenarios/empty")
         assertEquals("[]", call("GET", "/api/problems").second)
     }
+
+    @Test fun `seeded contests and the contest rules of the real service`() {
+        val list = call("GET", "/api/contests").second
+        assertContains(list, "weekly-1"); assertContains(list, "warmup-1")
+        assertEquals(3, Regex("\"rank\"").findAll(call("GET", "/api/contests/warmup-1/leaderboard").second).count())
+        val admin = login("admin@codehorn.dev", "admin12345"); val t = login()
+        val soon = java.time.Instant.now().plusSeconds(600)
+        val problems = """[{"problemSlug":"two-sum","points":10}]"""
+        val (s1, b1) = call("POST", "/api/admin/contests", """{"title":"X","startTime":"$soon","durationMinutes":30,"problems":$problems}""", admin)
+        assertEquals(400, s1); assertContains(b1, "START_TOO_SOON")
+        val start = java.time.Instant.now().plusSeconds(1800)
+        val id = Regex("\"id\":\"([^\"]+)\"").find(call("POST", "/api/admin/contests", """{"title":"X","startTime":"$start","durationMinutes":30,"problems":$problems}""", admin).second)!!.groupValues[1]
+        assertEquals(400, call("POST", "/api/admin/contests", """{"title":"X","startTime":"$start","durationMinutes":30,"problems":[]}""", admin).first)
+        call("POST", "/__fake/clock", """{"advanceSeconds":1000}""")
+        val (s2, b2) = call("POST", "/api/contests/$id/register", token = t)
+        assertEquals(409, s2); assertContains(b2, "REGISTRATION_CLOSED")
+        call("POST", "/__fake/clock", """{"advanceSeconds":900}""")
+        val (s3, b3) = call("DELETE", "/api/admin/contests/$id", token = admin)
+        assertEquals(409, s3); assertContains(b3, "CONTEST_STARTED")
+    }
 }

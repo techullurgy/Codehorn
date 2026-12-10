@@ -14,14 +14,16 @@ export type RunRequest = {
 }
 
 /** The "Run" button: the code is run against the testcases shown in the console (samples plus the user's own). */
-export const runUserCode: (request: RunRequest) => Promise<RunOutcome> = async ({ slug, language, code, testcases, inputNames }) => {
+export type RunResult = { ok: true, value: RunOutcome } | { ok: false, message: string }
+
+export const runUserCode: (request: RunRequest) => Promise<RunResult> = async ({ slug, language, code, testcases, inputNames }) => {
   try {
     const result = await backend<ApiRunResult>("/api/run", {
       method: "POST",
       body: { problemSlug: slug, language, code, customTestcases: toCustomTestcases(testcases, inputNames) },
     })
-    return toRunOutcome(result, inputNames)
+    return { ok: true, value: toRunOutcome(result, inputNames) }
   } catch (e) {
-    throw new Error(e instanceof BackendError ? e.message : "Could not run the code")
+    return { ok: false, message: e instanceof BackendError ? e.message : "Could not run the code" }
   }
 }

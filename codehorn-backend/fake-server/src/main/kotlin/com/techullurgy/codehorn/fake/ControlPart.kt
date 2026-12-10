@@ -17,7 +17,7 @@ class ControlController(
     @PostMapping("/reset")
     fun reset(): Map<String, Any> {
         // Accounts last: it creates the profiles of the seeded users.
-        listOf<Resettable>(faults, settings, clock, submissions, contests, daily, users, problems, accounts).forEach { it.reset() }
+        listOf<Resettable>(faults, settings, clock, submissions, users, problems, contests, daily, accounts).forEach { it.reset() }
         return mapOf("reset" to true)
     }
 
@@ -25,7 +25,7 @@ class ControlController(
     fun state() = mapOf(
         "now" to clock.now(), "settings" to settings.get(), "faults" to faults.rules,
         "problems" to problems.all().map { it.slug }, "accounts" to accounts.all().map { mapOf("id" to it.id, "username" to it.username, "email" to it.email, "role" to it.role) },
-        "contests" to contests.list(null, null).map { mapOf("id" to it.id, "title" to it.title, "status" to it.status) }
+        "contests" to contests.list(null).map { mapOf("id" to it.id, "title" to it.title, "status" to it.status) }
     )
 
     @GetMapping("/settings") fun settings() = settings.get()
@@ -52,7 +52,7 @@ class ControlController(
         reset()
         when (name) {
             "seeded" -> {}
-            "empty" -> problems.clear()
+            "empty" -> { problems.clear(); contests.reset() }
             else -> throw notFound("UNKNOWN_SCENARIO", "Unknown scenario '$name' (seeded, empty)")
         }
         return mapOf("scenario" to name)
