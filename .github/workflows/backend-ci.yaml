@@ -210,3 +210,59 @@ jobs:
       - name: Stop the stack
         if: always()
         run: scripts/e2e/stack.sh down
+
+  # ---------------------------------------------------------------------------------------------------------------
+  frontend-on-fake-server:
+    name: Frontend browser tests against the fake server (no services, no Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Gradle wrapper (the committed one points to a local file)
+        run: |
+          cat > gradle/wrapper/gradle-wrapper.properties <<'EOF2'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionSha256Sum=5b28389b6ce6c651f4b04d7d190462e436afca9282d16c2c646ca416fd9e2747
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.9.3-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF2
+          chmod +x gradlew
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Build and start the fake server
+        run: |
+          ./gradlew :fake-server:bootJar --console=plain
+          nohup java -jar fake-server/build/libs/fake-server-*[0-9].jar > fake-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 1; done
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: codehorn-frontend/package-lock.json
+
+      - name: Frontend, install and build
+        working-directory: codehorn-frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npm run build
+
+      - name: Browser tests
+        working-directory: codehorn-frontend
+        env:
+          GATEWAY_API_URL: http://localhost:8080
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test --trace off

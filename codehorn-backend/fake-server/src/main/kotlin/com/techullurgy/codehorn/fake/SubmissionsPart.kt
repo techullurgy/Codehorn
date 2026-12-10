@@ -102,7 +102,7 @@ class Submissions(
         val j = s.judgement
         return SubmissionDto(s.id, s.userId, s.problem.slug, s.language, s.code, if (judged) s.queuedMillis + s.judgingMillis else clock.now().toEpochMilli() - s.submittedAt.toEpochMilli(),
             s.kind, s.contestId, st, if (judged) j.verdict else null, if (judged && j.verdict == Verdict.COMPILE_ERROR) j.message else null,
-            if (judged) j.cases.map { CaseResultDto(it.id, it.verdict, it.input, it.expected, it.actual, it.stdout, it.stderr.ifEmpty { null }) } else emptyList(),
+            if (judged && j.verdict != Verdict.COMPILE_ERROR) j.cases.map { CaseResultDto(it.id, it.verdict, it.input, it.expected, it.actual, it.stdout, it.stderr.ifEmpty { null }) } else emptyList(),
             s.submittedAt, if (judged) s.submittedAt.plusMillis(s.queuedMillis + s.judgingMillis) else null, if (judged) s.report else ReportDto(ReportStatus.NOT_APPLICABLE))
     }
 
@@ -142,6 +142,6 @@ class SubmissionsController(private val subs: Submissions, private val settings:
     fun get(@PathVariable id: String): SubmissionDto = subs.find(id)?.let(subs::dto) ?: throw notFound("SUBMISSION_NOT_FOUND", "Submission $id not found")
 
     @GetMapping("/api/submissions")
-    fun list(@RequestParam(required = false) problemSlug: String?, req: HttpServletRequest): List<FrontendSubmission> =
-        subs.forUser(req.requireUser().userId, problemSlug).map(subs::frontend)
+    fun list(@RequestParam(required = false) problemSlug: String?, req: HttpServletRequest): List<SubmissionDto> =
+        subs.forUser(req.requireUser().userId, problemSlug).map(subs::dto)
 }

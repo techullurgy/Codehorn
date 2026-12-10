@@ -31,8 +31,14 @@ class FakeJudge(private val settings: SettingsHolder) {
         if (placeholder(trimmed, problem)) return Verdict.WRONG_ANSWER
         if (Regex("while\\s*\\(\\s*(true|1)\\s*\\)|while\\s+True\\s*:|for\\s*\\(\\s*;\\s*;\\s*\\)").containsMatchIn(code)) return Verdict.TIME_LIMIT_EXCEEDED
         if (!balanced(code)) return Verdict.COMPILE_ERROR
+        if (constantAnswer(code)) return Verdict.WRONG_ANSWER
         return Verdict.ACCEPTED
     }
+
+    /** No loop, branch or helper, just `return <literal>`: it cannot be solving anything. */
+    private fun constantAnswer(code: String): Boolean =
+        Regex("(?m)^\\s*return\\s*[-\\[\\]\\d\\s,.]*;?\\s*$|^\\s*return\\s+(true|false|True|False|null|None)\\s*;?\\s*$").containsMatchIn(code) &&
+            !Regex("\\b(for|while|if|switch|sort|sorted|map|Map|enumerate|stack|Stack|append|push|reduce|seen)\\b").containsMatchIn(code)
 
     private fun placeholder(code: String, problem: Problem): Boolean =
         problem.starterCode.values.any { it.trim() == code } || code.length < 12 ||
@@ -126,7 +132,7 @@ class RunController(private val problems: Problems, private val judge: FakeJudge
             if (j.verdict == Verdict.COMPILE_ERROR) j.message else first?.stderr?.takeIf { it.isNotEmpty() },
             j.cases.count { it.verdict == CaseVerdict.ACCEPTED }, j.cases.size,
             first?.let { FailedCase(it.input, it.expected, it.actual, it.stdout.takeIf { s -> s.isNotEmpty() }) },
-            j.cases.map { RunCaseDto(it.id, verdictName(it.verdict), it.input, it.expected, it.actual, it.stdout, it.stderr) }
+            (if (j.verdict == Verdict.COMPILE_ERROR) emptyList() else j.cases).map { RunCaseDto(it.id, verdictName(it.verdict), it.input, it.expected, it.actual, it.stdout, it.stderr) }
         )
     }
 
