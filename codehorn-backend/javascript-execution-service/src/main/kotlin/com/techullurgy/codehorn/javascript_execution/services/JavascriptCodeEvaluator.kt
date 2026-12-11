@@ -17,7 +17,7 @@ internal class JavascriptCodeEvaluator(
     private val envProvider: EnvProvider
 ) : CodeEvaluator("evaluation/javascript/$evaluationId") {
     companion object {
-        const val BASE_IMAGE = "node:26.14.0-slim"
+        const val BASE_IMAGE = "node:26.15.0-slim"
         private const val WORKING_DIR_IN_CONTAINER = "/tmp"
     }
 

@@ -21,8 +21,8 @@ jobs:
           cat <<EOF > codehorn-backend/gradle/wrapper/gradle-wrapper.properties
           distributionBase=GRADLE_USER_HOME
           distributionPath=wrapper/dists
-          distributionSha256Sum=5b28389b6ce6c651f4b04d7d190462e436afca9282d16c2c646ca416fd9e2747
-          distributionUrl=https://services.gradle.org/distributions/gradle-9.9.3-all.zip
+          distributionSha256Sum=69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-all.zip
           networkTimeout=10000
           validateDistributionUrl=true
           zipStoreBase=GRADLE_USER_HOME
@@ -41,7 +41,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Pre Pull Docker Dind
-        run: docker pull docker:29.10.1-dind
+        run: docker pull docker:29.10.2-dind
 
       - parallel:
 #         - name: Run Java Tests with Console Output

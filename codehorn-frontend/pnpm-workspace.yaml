@@ -1,0 +1,3 @@
+# Dependency install scripts are opt-in. protobufjs (a dependency of @google/genai) only checks a version in its script, so it stays off.
+allowBuilds:
+  protobufjs: false

@@ -13,7 +13,7 @@ internal class PythonCodeEvaluator(
     private val envProvider: EnvProvider
 ) : CodeEvaluator("evaluation/python/$evaluationId") {
     companion object {
-        const val PYTHON_VERSION = "3.15.2"
+        const val PYTHON_VERSION = "3.15.3"
         const val BASE_IMAGE = "python:$PYTHON_VERSION-slim"
 
         /** The bytecode file CPython writes for Main.py; its name carries the interpreter's major and minor version. */
