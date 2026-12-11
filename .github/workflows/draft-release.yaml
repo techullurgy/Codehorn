@@ -1,0 +1,126 @@
+# Every branch has exactly one draft release, "Draft build: <branch>", holding the assets that apply to this app.
+# This app has no Android / iOS / desktop clients, so the only asset is the fake (monolithic, in-memory) server's jar.
+#  - push to any branch: that branch's draft is created or updated
+#  - manual run: every branch is brought up to date (the way to cover branches that do not carry this file)
+name: Draft release per branch
+
+on:
+  push:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
+jobs:
+  branches:
+    name: Which branches
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - id: list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          THIS_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            list=$(jq -cn --arg b "$THIS_BRANCH" '[$b]')
+          else
+            list=$(gh api --paginate "repos/${{ github.repository }}/branches?per_page=100" --jq '.[].name' | jq -R . | jq -cs .)
+          fi
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+          echo "branches: $list"
+
+  release:
+    name: Draft release (${{ matrix.branch }})
+    needs: branches
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.branches.outputs.list) }}
+    # two runs for the same branch must not both create "the" draft
+    concurrency:
+      group: draft-release-${{ matrix.branch }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.branch }}
+
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Has this branch a fake server?
+        id: has
+        run: |
+          if [ -f codehorn-backend/fake-server/build.gradle.kts ]; then echo "fake=true" >> "$GITHUB_OUTPUT"; else echo "fake=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-java@v6
+        if: steps.has.outputs.fake == 'true'
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Build the fake server (tests first, then the jar)
+        if: steps.has.outputs.fake == 'true'
+        working-directory: codehorn-backend
+        run: |
+          cat > gradle/wrapper/gradle-wrapper.properties <<'EOF2'
+          distributionBase=GRADLE_USER_HOME
+          distributionPath=wrapper/dists
+          distributionSha256Sum=69da9326e9172e435e986b750a438985ebd0b5ba2b908150f4e04b3be18f15d1
+          distributionUrl=https://services.gradle.org/distributions/gradle-9.9.4-all.zip
+          networkTimeout=10000
+          validateDistributionUrl=true
+          zipStoreBase=GRADLE_USER_HOME
+          zipStorePath=wrapper/dists
+          EOF2
+          chmod +x gradlew
+          ./gradlew :fake-server:test :fake-server:bootJar --console=plain
+          cp fake-server/build/libs/fake-server-*[0-9].jar "$RUNNER_TEMP/fake-server.jar"
+
+      - name: Create or update the one draft release, and complete its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ matrix.branch }}
+          SHA: ${{ steps.sha.outputs.sha }}
+          HAS_FAKE: ${{ steps.has.outputs.fake }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          export NAME="Draft build: $BRANCH"
+          TAG="builds/$BRANCH"
+          NOTES=$(printf 'Branch `%s` at %s\n\nBuilt by %s.\n\nAssets that apply to this app: the fake server jar (`java -jar fake-server.jar`, port 8080). It has no Android, iOS or desktop clients, so there are no APK, app or installer assets.' "$BRANCH" "${SHA:0:7}" "$RUN_URL")
+          [ "$HAS_FAKE" = "true" ] || NOTES="$NOTES"$'\n\nThis branch has no fake server yet, so there is nothing to attach.'
+
+          # exactly one draft with this name: keep the newest, remove any others
+          mapfile -t IDS < <(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == env.NAME) | .id')
+          if [ "${#IDS[@]}" -eq 0 ]; then
+            ID=$(gh api -X POST "repos/$REPO/releases" -f tag_name="$TAG" -f name="$NAME" -f target_commitish="$SHA" -f body="$NOTES" -F draft=true --jq .id)
+            echo "created draft $ID"
+          else
+            ID="${IDS[0]}"
+            for extra in "${IDS[@]:1}"; do echo "removing duplicate draft $extra"; gh api -X DELETE "repos/$REPO/releases/$extra"; done
+            gh api -X PATCH "repos/$REPO/releases/$ID" -f target_commitish="$SHA" -f body="$NOTES" -F draft=true >/dev/null
+            echo "updated draft $ID"
+          fi
+
+          if [ "$HAS_FAKE" = "true" ]; then
+            for aid in $(gh api "repos/$REPO/releases/$ID" --jq '.assets[] | select(.name == "fake-server.jar") | .id'); do
+              gh api -X DELETE "repos/$REPO/releases/assets/$aid"
+            done
+            gh api -X POST "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=fake-server.jar" \
+              -H "Content-Type: application/java-archive" --input "$RUNNER_TEMP/fake-server.jar" --jq '.name + " " + (.size|tostring) + " bytes"'
+          fi
+
+          echo "--- draft releases named '$NAME' (must be exactly 1):"
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == env.NAME) | "\(.id) assets=\([.assets[].name])"'
