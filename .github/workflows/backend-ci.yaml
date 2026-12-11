@@ -10,7 +10,7 @@ on:
 env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false
   # images the language services run user code in (and consul for the stack)
-  RUNNER_IMAGES: "python:3.15.3-slim node:26.15.0-slim amazoncorretto:25 gcc:16.2.0 hashicorp/consul:2.1.1 docker:29.10.2-dind"
+  RUNNER_IMAGES: "python:3.15.3-slim node:26.15.0-slim amazoncorretto:25 gcc:16.2.0 hashicorp/consul:2.1.1 docker:29.10.1-dind"
 
 defaults:
   run:

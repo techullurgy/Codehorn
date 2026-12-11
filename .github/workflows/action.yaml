@@ -41,7 +41,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Pre Pull Docker Dind
-        run: docker pull docker:29.10.2-dind
+        run: docker pull docker:29.10.1-dind
 
       - parallel:
 #         - name: Run Java Tests with Console Output

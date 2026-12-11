@@ -17,7 +17,7 @@ cpp:
   sidecar:
     image:
       repository: docker
-      tag: "29.10.2-dind"
+      tag: "29.10.1-dind"
       pullPolicy: IfNotPresent
     runnerImage: "gcc:16.2.0"
   service:
@@ -35,7 +35,7 @@ java:
   sidecar:
     image:
       repository: docker
-      tag: "29.10.2-dind"
+      tag: "29.10.1-dind"
       pullPolicy: IfNotPresent
     runnerImage: "amazoncorretto:25"
   service:
@@ -53,7 +53,7 @@ python:
   sidecar:
     image:
       repository: docker
-      tag: "29.10.2-dind"
+      tag: "29.10.1-dind"
       pullPolicy: IfNotPresent
     runnerImage: "python:3.15.3-slim"
   service:
@@ -71,7 +71,7 @@ javascript:
   sidecar:
     image:
       repository: docker
-      tag: "29.10.2-dind"
+      tag: "29.10.1-dind"
       pullPolicy: IfNotPresent
     runnerImage: "node:26.15.0-slim"
   service:
