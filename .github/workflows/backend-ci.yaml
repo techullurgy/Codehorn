@@ -245,6 +245,7 @@ jobs:
 
       - name: Build and start the fake server
         run: |
+          echo 'modules=fake-server' > settings.local.properties   # load only what this job builds
           ./gradlew :fake-server:bootJar --console=plain
           nohup java -jar fake-server/build/libs/fake-server-*[0-9].jar > fake-server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 1; done

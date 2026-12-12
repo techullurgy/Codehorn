@@ -10,3 +10,5 @@ node_modules/
 .next/
 .DS_Store
 gradle-wrapper.properties
+# Local module selection, see settings.gradle.kts
+settings.local.properties

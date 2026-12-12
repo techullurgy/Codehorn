@@ -165,6 +165,17 @@ Key capabilities include:
 
 ---
 
+## Building only some backend modules
+
+`codehorn-backend/settings.gradle.kts` includes every module by default. To load just what one target needs, create an optional, git-ignored `codehorn-backend/settings.local.properties`:
+
+```properties
+modules=fake-server
+# or several: modules=problems-service,code-execution-service
+```
+
+Modules that a chosen one depends on (`common`, `common-code-execution`, and so on) are added automatically, and an unknown name fails the build with the list of valid ones. Without the file, or without a `modules` key, the whole backend is built. CI writes `modules=fake-server` for the fake-server jobs and the draft-release build, and builds everything everywhere else.
+
 # Cloud-Native Infrastructure
 
 The platform is designed for modern cloud environments with automation, scalability, and reliability in mind.

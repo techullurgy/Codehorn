@@ -84,6 +84,7 @@ jobs:
           zipStorePath=wrapper/dists
           EOF2
           chmod +x gradlew
+          echo 'modules=fake-server' > settings.local.properties   # a branch without this feature ignores it
           ./gradlew :fake-server:test :fake-server:bootJar --console=plain
           cp fake-server/build/libs/fake-server-*[0-9].jar "$RUNNER_TEMP/fake-server.jar"
 
