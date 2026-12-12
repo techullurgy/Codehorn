@@ -34,6 +34,9 @@ test.describe("profile", () => {
 
   test("solving a problem shows in the stats, the points and the recent list", async ({ page, context }) => {
     await loginAs(context);
+    // Solving the problem of the day is worth a bonus, and which problem that is depends on the date.
+    const daily = (await api("/api/daily-challenge/today")).body.problemSlug as string;
+    const points = daily === "two-sum" ? "20" : "10";
     await submitInEditor(page, "two-sum", "class Solution:\n    def twoSum(self, nums, target):\n        return [0, 0]");
     await submitInEditor(page, "two-sum", PY_OK);
     await page.goto("/profile");
@@ -42,7 +45,7 @@ test.describe("profile", () => {
     await expect(page.locator("#stat-submissions").getByTestId("value")).toHaveText("2");
     await expect(page.locator("#stat-submissions")).toContainText("1 accepted");
     await expect(page.locator("#stat-acceptance").getByTestId("value")).toHaveText("50%");
-    await expect(page.locator("#profile-points").getByTestId("value")).toHaveText("10");
+    await expect(page.locator("#profile-points").getByTestId("value")).toHaveText(points);
     await expect(page.locator("#profile-ranking").getByTestId("value")).toHaveText("#1");
     await expect(page.locator("#profile-recent li")).toHaveCount(2);
     await expect(page.locator('#profile-recent li[data-status="Accepted"]')).toContainText("Two Sum");
@@ -87,7 +90,7 @@ test.describe("my submissions", () => {
     await loginAs(context);
     const t = await tokenOf("demo");
     const daily = (await api("/api/daily-challenge/today")).body.problemSlug as string;
-    await api("/api/submit", { method: "POST", token: t.token, body: { problemSlug: "two-sum", language: "python", code: "x = 1 + 2 + 3 # fake:verdict=WRONG_ANSWER" } });
+    await api("/api/submit", { method: "POST", token: t.token, body: { problemSlug: daily === "two-sum" ? "valid-parentheses" : "two-sum", language: "python", code: "x = 1 + 2 + 3 # fake:verdict=WRONG_ANSWER" } });
     await api("/api/submit", { method: "POST", token: t.token, body: { problemSlug: daily, language: "python", code: PY_OK } });
     await page.goto("/submissions");
     await expect(page.locator("tbody tr")).toHaveCount(2);
