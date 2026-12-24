@@ -89,8 +89,8 @@ Features include:
 
 ```bash
 cd codehorn-frontend
-FAKE_SERVER_URL=http://localhost:8080 pnpm record     # writes recordings/<flow>/video.webm
-ffmpeg -i recordings/<flow>/video.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart flow.mp4
+FAKE_SERVER_URL=http://localhost:8080 pnpm record     # writes recordings/<variant>/<flow>/video.webm, for desktop-light, desktop-dark, mobile-light and mobile-dark (RECORD_VARIANTS=desktop-dark records just one)
+ffmpeg -i recordings/<variant>/<flow>/video.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart flow.mp4
 ```
 
 Flow 1 (`flow1.record.ts`): landing page, pick Two Sum, scroll description, editorial and submissions, switch language, test cases, type a solution, Run, scroll the results. Playwright needs its ffmpeg build for video (`pnpm exec playwright install ffmpeg`).

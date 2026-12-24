@@ -1,4 +1,4 @@
-import { expect, Page } from "@playwright/test";
+import { expect, Page, test } from "@playwright/test";
 import { api, loginAs, resetFake, tokenOf } from "../e2e/fake/fake";
 import { PY_OK } from "../e2e/helpers";
 
@@ -56,6 +56,8 @@ export async function typeInEditor(page: Page, code: string) {
 
 /** Landing page to results of a Run, the steps flow 1 and flow 2 have in common. */
 export async function browseAndRun(page: Page, context: import("@playwright/test").BrowserContext) {
+  // The site follows the theme stored by its own switcher (dark is the default).
+  if (test.info().project.name.endsWith("light")) await context.addInitScript(() => localStorage.setItem("codehorn-theme", "light"));
   await resetFake();
   await loginAs(context);
   const t = await tokenOf("demo");

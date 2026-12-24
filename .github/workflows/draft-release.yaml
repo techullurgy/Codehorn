@@ -125,9 +125,11 @@ jobs:
           pnpm run record
           command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
           mkdir -p "$RUNNER_TEMP/rec"
-          for v in recordings/*/video.webm; do
+          # recordings/<variant>/<flow>.record.ts-.../video.webm -> codehorn-<flow>-<variant>.mp4 (variant: mobile or desktop, light or dark)
+          for v in recordings/*/*/video.webm; do
+            variant=$(basename "$(dirname "$(dirname "$v")")")
             flow=$(basename "$(dirname "$v")"); flow=${flow%%.record.ts*}
-            ffmpeg -loglevel error -y -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -movflags +faststart "$RUNNER_TEMP/rec/codehorn-$flow.mp4"
+            ffmpeg -loglevel error -y -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -movflags +faststart "$RUNNER_TEMP/rec/codehorn-$flow-$variant.mp4"
           done
           ls -la "$RUNNER_TEMP/rec"
 
@@ -143,7 +145,7 @@ jobs:
           set -euo pipefail
           export NAME="Draft build: $BRANCH"
           TAG="builds/$BRANCH"
-          NOTES=$(printf 'Branch `%s` at %s\n\nBuilt by %s.\n\nAssets that apply to this app: the fake server jar (`java -jar fake-server.jar`, port 8080) and the screen recordings of the website (`codehorn-*.mp4`, from codehorn-frontend/e2e-record). It has no Android, iOS or desktop clients, so there are no APK, app or installer assets.' "$BRANCH" "${SHA:0:7}" "$RUN_URL")
+          NOTES=$(printf 'Branch `%s` at %s\n\nBuilt by %s.\n\nAssets that apply to this app: the fake server jar (`java -jar fake-server.jar`, port 8080) and the screen recordings of the website (`codehorn-<flow>-<mobile|desktop>-<light|dark>.mp4`, from codehorn-frontend/e2e-record). It has no Android, iOS or desktop clients, so there are no APK, app or installer assets.' "$BRANCH" "${SHA:0:7}" "$RUN_URL")
           [ "$HAS_FAKE" = "true" ] || NOTES="$NOTES"$'\n\nThis branch has no fake server yet, so there is nothing to attach.'
 
           # exactly one draft with this name: keep the newest, remove any others
@@ -166,6 +168,12 @@ jobs:
               -H "Content-Type: application/java-archive" --input "$RUNNER_TEMP/fake-server.jar" --jq '.name + " " + (.size|tostring) + " bytes"'
           fi
 
+          # recordings from earlier naming schemes that this run no longer produces
+          if ls "$RUNNER_TEMP"/rec/*.mp4 >/dev/null 2>&1; then
+            for row in $(gh api "repos/$REPO/releases/$ID" --jq '.assets[] | select(.name | test("^codehorn-.*\\.mp4$")) | "\(.id):\(.name)"'); do
+              [ -e "$RUNNER_TEMP/rec/${row#*:}" ] || gh api -X DELETE "repos/$REPO/releases/assets/${row%%:*}"
+            done
+          fi
           for f in "$RUNNER_TEMP"/rec/*.mp4; do
             [ -e "$f" ] || continue
             n=$(basename "$f")
