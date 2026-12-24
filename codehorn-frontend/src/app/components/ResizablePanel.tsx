@@ -10,7 +10,7 @@ type ResizablePanelProps = {
   minSize?: number;
   maxSize?: number;
   idPrefix: string;
-  /** Below the md breakpoint the two panels are stacked (left on top, right below) instead of side by side. */
+  /** Below the lg breakpoint the two panels are stacked (left on top, right below) instead of side by side. */
   stackOnMobile?: boolean;
 };
 
@@ -30,7 +30,7 @@ export default function ResizablePanel({
 
   // The layout is decided by CSS (md breakpoint); this says which way it currently runs, for dragging.
   const effectiveDirection = () =>
-    stackOnMobile && !window.matchMedia("(min-width: 768px)").matches
+    stackOnMobile && !window.matchMedia("(min-width: 1024px)").matches
       ? "vertical"
       : direction;
 
@@ -90,7 +90,7 @@ export default function ResizablePanel({
   const panelSize = !horizontal
     ? "h-[var(--split)] w-full"
     : stacked
-      ? "w-full h-[var(--split)] md:h-full md:w-[var(--split)]"
+      ? "w-full h-[var(--split)] lg:h-full lg:w-[var(--split)]"
       : "h-full w-[var(--split)]";
 
   return (
@@ -98,7 +98,7 @@ export default function ResizablePanel({
       ref={containerRef}
       id={`${idPrefix}-container`}
       className={`flex h-full w-full overflow-hidden ${
-        !horizontal ? "flex-col" : stacked ? "flex-col md:flex-row" : "flex-row"
+        !horizontal ? "flex-col" : stacked ? "flex-col lg:flex-row" : "flex-row"
       }`}
     >
       {/* Left / Top Panel */}
@@ -117,7 +117,7 @@ export default function ResizablePanel({
           !horizontal
             ? "h-1.5 cursor-row-resize w-full border-y border-zinc-950/40"
             : stacked
-              ? "h-2 w-full cursor-row-resize border-y border-zinc-950/40 md:h-full md:w-1.5 md:cursor-col-resize md:border-y-0 md:border-x"
+              ? "h-2 w-full cursor-row-resize border-y border-zinc-950/40 lg:h-full lg:w-1.5 lg:cursor-col-resize lg:border-y-0 lg:border-x"
               : "w-1.5 cursor-col-resize h-full border-x border-zinc-950/40"
         }`}
       >
@@ -127,7 +127,7 @@ export default function ResizablePanel({
             !horizontal
               ? "w-8 h-0.5"
               : stacked
-                ? "w-8 h-0.5 md:h-8 md:w-0.5"
+                ? "w-8 h-0.5 lg:h-8 lg:w-0.5"
                 : "h-8 w-0.5"
           }`}
         />

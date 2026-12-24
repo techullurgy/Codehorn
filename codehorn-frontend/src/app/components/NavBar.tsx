@@ -19,18 +19,17 @@ export default async function NavBar() {
   const solved = easySolvedCount + mediumSolvedCount + hardSolvedCount;
 
   return (
-    <header className="sticky top-0 bg-zinc-950/85 backdrop-blur border-b border-zinc-800 text-zinc-100 px-4 md:px-6 h-14 flex items-center justify-between select-none z-30 shrink-0">
-      <div className="flex items-center gap-6">
-        <Link href="/problems" className="flex items-center gap-2.5 group" id="navbar-logo">
-          <LogoMark />
-          <Wordmark />
-        </Link>
+    <header className="sticky top-0 bg-zinc-950/85 backdrop-blur border-b border-zinc-800 text-zinc-100 px-3 sm:px-4 lg:px-6 min-h-14 py-1.5 lg:py-0 flex flex-wrap lg:flex-nowrap items-center gap-x-3 select-none z-30 shrink-0">
+      <Link href="/problems" className="flex items-center gap-2.5 group shrink-0" id="navbar-logo">
+        <LogoMark />
+        <Wordmark />
+      </Link>
 
-        <NavLinks />
-      </div>
+      {/* second row below lg, next to the logo from lg up */}
+      <NavLinks />
 
-      <div className="flex items-center gap-3 md:gap-4">
-        <div className="hidden lg:flex items-center gap-3 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">
+      <div className="flex items-center gap-2 sm:gap-3 md:gap-4 ml-auto">
+        <div className="hidden xl:flex items-center gap-3 bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap">
           <span className="text-zinc-500">Solved</span>
           <span className="font-bold font-mono text-zinc-100">
             {solved}
@@ -45,7 +44,7 @@ export default async function NavBar() {
         </div>
 
         <div
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-brand-ink rounded-full whitespace-nowrap font-extrabold text-xs"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-brand text-brand-ink rounded-full whitespace-nowrap font-extrabold text-xs"
           title={`${streakPoints} experience points earned`}
         >
           <Trophy className="w-3.5 h-3.5" />
@@ -54,7 +53,7 @@ export default async function NavBar() {
 
         <ThemeSwitcher />
 
-        <div className="flex items-center gap-2 border-l border-zinc-800 pl-3 md:pl-4 h-8" id="navbar-account">
+        <div className="flex items-center gap-2 border-l border-zinc-800 pl-2 sm:pl-3 md:pl-4 h-8" id="navbar-account">
           {session ? (
             <>
               <Link
@@ -66,7 +65,7 @@ export default async function NavBar() {
                 <span className="w-8 h-8 rounded-full bg-brand text-brand-ink flex items-center justify-center font-extrabold text-[11px]">
                   {session.username.slice(0, 2).toUpperCase()}
                 </span>
-                <span className="hidden md:inline text-xs font-semibold text-zinc-200" id="navbar-username">
+                <span className="hidden lg:inline text-xs font-semibold text-zinc-200" id="navbar-username">
                   {session.username}
                 </span>
               </Link>

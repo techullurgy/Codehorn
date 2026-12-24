@@ -69,7 +69,7 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
       </header>
 
       <section className="surface overflow-hidden" id="contest-problems">
-        <div className="flex items-center justify-between px-5 py-3 border-b border-zinc-800">
+        <div className="flex items-center justify-between px-4 md:px-5 py-3 border-b border-zinc-800">
           <h2 className="text-base font-extrabold tracking-tight">Problems</h2>
           <span className="text-xs text-zinc-500">{contest.problemCount} problems{contest.problems.length > 0 ? ` · ${totalPoints} points` : ""}</span>
         </div>
@@ -78,19 +78,19 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
             {contest.status === "CANCELLED" ? "This contest was cancelled." : "The problems are revealed when the contest starts."}
           </p>
         ) : (
-          <table className="w-full text-sm text-left">
+          <div className="overflow-x-auto"><table className="w-full text-sm text-left">
             <tbody className="divide-y divide-zinc-800">
               {contest.problems.map((p) => {
                 const full = bySlug.get(p.problemSlug);
                 return (
                   <tr key={p.problemSlug} id={`contest-problem-${p.problemSlug}`}>
-                    <td className="py-3 px-5 w-10 font-mono text-zinc-500">{p.order}</td>
+                    <td className="py-3 px-3 md:px-5 w-10 font-mono text-zinc-500">{p.order}</td>
                     <td className="py-3 px-2 font-semibold">{full?.title ?? p.problemSlug}</td>
-                    <td className="py-3 px-2">
+                    <td className="py-3 px-2 whitespace-nowrap">
                       {full && <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${getDiffColor(full.difficulty)}`}>{full.difficulty}</span>}
                     </td>
-                    <td className="py-3 px-2 font-mono text-xs text-zinc-400">{p.points} pts</td>
-                    <td className="py-3 px-5 text-right">
+                    <td className="py-3 px-2 font-mono text-xs text-zinc-400 whitespace-nowrap">{p.points} pts</td>
+                    <td className="py-3 px-3 md:px-5 text-right whitespace-nowrap">
                       <Link
                         href={`/problems/${p.problemSlug}?contest=${contest.id}`}
                         id={`contest-solve-${p.problemSlug}`}
@@ -103,7 +103,7 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 

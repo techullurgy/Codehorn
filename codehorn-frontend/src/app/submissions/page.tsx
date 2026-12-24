@@ -37,13 +37,13 @@ export default async function SubmissionsPage() {
             No submissions yet. <Link href="/problems" className="underline text-zinc-100">Pick a problem</Link>.
           </p>
         ) : (
-          <table className="w-full text-sm text-left">
+          <div className="overflow-x-auto"><table className="w-full text-sm text-left">
             <thead className="text-[11px] uppercase tracking-wider text-zinc-500 bg-zinc-950/50">
               <tr>
-                <th className="py-2.5 px-5">Problem</th>
+                <th className="py-2.5 px-3 md:px-5">Problem</th>
                 <th className="py-2.5 px-4">Result</th>
                 <th className="py-2.5 px-4">For</th>
-                <th className="py-2.5 px-4">Language</th>
+                <th className="hidden sm:table-cell py-2.5 px-4">Language</th>
                 <th className="py-2.5 px-4">When</th>
               </tr>
             </thead>
@@ -52,20 +52,20 @@ export default async function SubmissionsPage() {
                 const result = s.status === "JUDGED" ? VERDICT[s.verdict ?? ""] ?? s.verdict ?? "" : s.status === "QUEUED" ? "Queued" : "Judging…";
                 return (
                   <tr key={s.id} id={`submission-row-${s.id}`} data-kind={s.kind} data-verdict={s.verdict ?? s.status}>
-                    <td className="py-3 px-5 font-semibold">
+                    <td className="py-3 px-3 md:px-5 font-semibold">
                       <Link href={`/problems/${s.problemSlug}`} className="hover:underline">{titles.get(s.problemSlug) ?? s.problemSlug}</Link>
                     </td>
                     <td className={`py-3 px-4 font-semibold ${s.verdict === "ACCEPTED" ? "text-emerald-400" : s.status === "JUDGED" ? "text-rose-400" : "text-zinc-400"}`}>{result}</td>
                     <td className="py-3 px-4 text-xs">
                       {s.contestId ? <Link href={`/contests/${s.contestId}`} className="underline">{KIND[s.kind]}</Link> : KIND[s.kind]}
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-zinc-400">{s.language.toLowerCase()}</td>
-                    <td className="py-3 px-4 font-mono text-xs text-zinc-500">{formatDateTime(s.submittedAt)}</td>
+                    <td className="hidden sm:table-cell py-3 px-4 font-mono text-xs text-zinc-400">{s.language.toLowerCase()}</td>
+                    <td className="py-3 px-3 md:px-4 font-mono text-xs text-zinc-500 whitespace-nowrap">{formatDateTime(s.submittedAt)}</td>
                   </tr>
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </div>
     </div>

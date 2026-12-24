@@ -13,7 +13,7 @@ const LINKS = [
 export const NavLinks = () => {
   const path = usePathname();
   return (
-    <nav className="flex items-center gap-1">
+    <nav className="flex items-center gap-1 order-last basis-full lg:order-none lg:basis-auto lg:ml-6 lg:mr-auto -mx-1 lg:mx-0 overflow-x-auto">
       {LINKS.map(({ id, href, label, Icon }) => {
         const active = path === href || path.startsWith(`${href}/`);
         return (
@@ -24,12 +24,12 @@ export const NavLinks = () => {
             aria-current={active ? "page" : undefined}
             className={`relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-zinc-900 transition-colors ${
               active
-                ? "text-zinc-100 after:absolute after:left-3 after:right-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-brand"
+                ? "text-zinc-100 after:absolute after:left-3 after:right-3 after:-bottom-[7px] lg:after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-brand"
                 : "text-zinc-400 hover:text-zinc-100"
             }`}
           >
             <Icon className="w-3.5 h-3.5 text-accent" />
-            <span className="hidden sm:inline">{label}</span>
+            <span>{label}</span>
           </Link>
         );
       })}

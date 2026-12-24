@@ -12,7 +12,7 @@ export const LogoutButton = () => {
         await logoutAction();
         router.refresh();
       }}
-      className="text-xs font-semibold text-zinc-500 hover:text-zinc-200 ml-1"
+      className="text-xs font-semibold text-zinc-500 hover:text-zinc-200 ml-1 whitespace-nowrap"
     >
       Log out
     </button>

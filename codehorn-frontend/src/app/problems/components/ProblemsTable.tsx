@@ -19,16 +19,16 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
   const router = useRouter();
   return (
   <div className="surface overflow-x-auto custom-minimal-scrollbar">
-    <div className="min-w-187.5 md:min-w-full">
+    <div className="min-w-full">
       <table className="w-full text-left border-collapse" id="problems-table">
         <thead>
           <tr className="border-b border-zinc-800 text-zinc-500 text-[10px] tracking-wider font-bold uppercase select-none bg-zinc-950/20">
-            <th className="py-3.5 px-5 w-16 text-center">Status</th>
+            <th className="py-3.5 px-3 md:px-5 w-12 md:w-16 text-center">Status</th>
             <th className="py-3.5 px-4">Title</th>
             <th className="py-3.5 px-4 w-32">Difficulty</th>
-            <th className="py-3.5 px-4 w-40">Acceptance Rate</th>
-            <th className="py-3.5 px-4 w-44">Category</th>
-            <th className="py-3.5 px-5 w-24 text-center">Action</th>
+            <th className="hidden md:table-cell py-3.5 px-4 w-40">Acceptance Rate</th>
+            <th className="hidden lg:table-cell py-3.5 px-4 w-44">Category</th>
+            <th className="py-3.5 px-3 md:px-5 w-24 text-center">Action</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-800/45">
@@ -42,7 +42,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
               >
                 {/* Status checklist icon */}
                 <td
-                  className="py-4 px-5 text-center"
+                  className="py-4 px-3 md:px-5 text-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex justify-center items-center">
@@ -60,7 +60,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                 </td>
 
                 {/* Difficulty labels */}
-                <td className="py-4 px-4">
+                <td className="py-4 px-2 md:px-4">
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${getDiffColor(problem.difficulty)}`}
                   >
@@ -69,7 +69,7 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                 </td>
 
                 {/* Acceptance Rate with custom styled bar */}
-                <td className="py-4 px-4 text-zinc-400 font-mono text-xs">
+                <td className="hidden md:table-cell py-4 px-4 text-zinc-400 font-mono text-xs">
                   <div className="flex items-center space-x-2">
                     <span className="w-10 text-right">
                       {problem.acceptanceRate}%
@@ -84,14 +84,14 @@ export const ProblemsTable = ({ problems }: { problems: Problem[] }) => {
                 </td>
 
                 {/* Topic tag tags */}
-                <td className="py-4 px-4 text-zinc-400 text-xs">
+                <td className="hidden lg:table-cell py-4 px-4 text-zinc-400 text-xs">
                   <span className="bg-zinc-950 px-2 py-1 rounded border border-zinc-850 font-normal">
                     {problem.category.join(" / ")}
                   </span>
                 </td>
 
                 {/* Immediate compiler links */}
-                <td className="py-4 px-5 text-center">
+                <td className="py-4 px-3 md:px-5 text-center">
                   <Link
                     href={`/problems/${problem.slug}`}
                     id={`solve-btn-${problem.slug}`}

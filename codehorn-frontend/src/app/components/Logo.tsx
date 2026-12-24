@@ -14,7 +14,7 @@ export const LogoMark = ({ size = 30 }: { size?: number }) => (
 );
 
 export const Wordmark = () => (
-  <span className="font-extrabold tracking-tight text-[17px] text-zinc-100">
+  <span className="hidden sm:inline font-extrabold tracking-tight text-[17px] text-zinc-100">
     Code<span className="text-accent">Horn</span>
   </span>
 );
