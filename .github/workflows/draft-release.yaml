@@ -88,6 +88,48 @@ jobs:
           ./gradlew :fake-server:test :fake-server:bootJar --console=plain
           cp fake-server/build/libs/fake-server-*[0-9].jar "$RUNNER_TEMP/fake-server.jar"
 
+      # Screen recordings of the website (codehorn-frontend/e2e-record): the fake server and the built frontend, driven by Playwright with video on.
+      - name: Has this branch recorded flows?
+        id: rec
+        run: |
+          if [ "${{ steps.has.outputs.fake }}" = "true" ] && ls codehorn-frontend/e2e-record/*.record.ts >/dev/null 2>&1; then echo "record=true" >> "$GITHUB_OUTPUT"; else echo "record=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: pnpm/action-setup@v4
+        if: steps.rec.outputs.record == 'true'
+        with:
+          package_json_file: codehorn-frontend/package.json
+
+      - uses: actions/setup-node@v7
+        if: steps.rec.outputs.record == 'true'
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: codehorn-frontend/pnpm-lock.yaml
+
+      - name: Record the flows (fake server + frontend + Playwright video), convert to mp4
+        if: steps.rec.outputs.record == 'true'
+        working-directory: codehorn-frontend
+        env:
+          GATEWAY_API_URL: http://localhost:8080
+          FAKE_SERVER_URL: http://localhost:8080
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm run build
+          nohup java -jar "$RUNNER_TEMP/fake-server.jar" > "$RUNNER_TEMP/fake.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:8080/actuator/health && break; sleep 1; done
+          nohup pnpm exec next start > "$RUNNER_TEMP/next.log" 2>&1 &
+          for i in $(seq 1 60); do curl -sf localhost:3000 >/dev/null && break; sleep 1; done
+          pnpm exec playwright install --with-deps chromium ffmpeg
+          pnpm run record
+          mkdir -p "$RUNNER_TEMP/rec"
+          for v in recordings/*/video.webm; do
+            flow=$(basename "$(dirname "$v")"); flow=${flow%%.record.ts*}
+            ffmpeg -loglevel error -y -i "$v" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -movflags +faststart "$RUNNER_TEMP/rec/codehorn-$flow.mp4"
+          done
+          ls -la "$RUNNER_TEMP/rec"
+
       - name: Create or update the one draft release, and complete its assets
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,7 +142,7 @@ jobs:
           set -euo pipefail
           export NAME="Draft build: $BRANCH"
           TAG="builds/$BRANCH"
-          NOTES=$(printf 'Branch `%s` at %s\n\nBuilt by %s.\n\nAssets that apply to this app: the fake server jar (`java -jar fake-server.jar`, port 8080). It has no Android, iOS or desktop clients, so there are no APK, app or installer assets.' "$BRANCH" "${SHA:0:7}" "$RUN_URL")
+          NOTES=$(printf 'Branch `%s` at %s\n\nBuilt by %s.\n\nAssets that apply to this app: the fake server jar (`java -jar fake-server.jar`, port 8080) and the screen recordings of the website (`codehorn-*.mp4`, from codehorn-frontend/e2e-record). It has no Android, iOS or desktop clients, so there are no APK, app or installer assets.' "$BRANCH" "${SHA:0:7}" "$RUN_URL")
           [ "$HAS_FAKE" = "true" ] || NOTES="$NOTES"$'\n\nThis branch has no fake server yet, so there is nothing to attach.'
 
           # exactly one draft with this name: keep the newest, remove any others
@@ -122,6 +164,16 @@ jobs:
             gh api -X POST "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=fake-server.jar" \
               -H "Content-Type: application/java-archive" --input "$RUNNER_TEMP/fake-server.jar" --jq '.name + " " + (.size|tostring) + " bytes"'
           fi
+
+          for f in "$RUNNER_TEMP"/rec/*.mp4; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f")
+            for aid in $(gh api "repos/$REPO/releases/$ID" --jq ".assets[] | select(.name == \"$n\") | .id"); do
+              gh api -X DELETE "repos/$REPO/releases/assets/$aid"
+            done
+            gh api -X POST "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$n" \
+              -H "Content-Type: video/mp4" --input "$f" --jq '.name + " " + (.size|tostring) + " bytes"'
+          done
 
           echo "--- draft releases named '$NAME' (must be exactly 1):"
           gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == env.NAME) | "\(.id) assets=\([.assets[].name])"'
