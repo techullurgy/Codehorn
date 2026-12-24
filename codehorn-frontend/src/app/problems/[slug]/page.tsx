@@ -65,6 +65,7 @@ export default async ({ params, searchParams }: ProblemPlaygroundPageProps) => {
           >
             <ResizablePanel
               direction="horizontal"
+              stackOnMobile
               initialSplit={40}
               minSize={25}
               maxSize={75}
