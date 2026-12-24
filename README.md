@@ -83,6 +83,18 @@ Features include:
 
 ---
 
+## Recording flows as video
+
+`codehorn-frontend/e2e-record/*.record.ts` are Playwright scripts that drive the site against the fake server at 1440x900 with video on. With the fake server (port 8080) and the built frontend (`next start`, `GATEWAY_API_URL=http://localhost:8080`) running:
+
+```bash
+cd codehorn-frontend
+FAKE_SERVER_URL=http://localhost:8080 pnpm record     # writes recordings/<flow>/video.webm
+ffmpeg -i recordings/<flow>/video.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart flow.mp4
+```
+
+Flow 1 (`flow1.record.ts`): landing page, pick Two Sum, scroll description, editorial and submissions, switch language, test cases, type a solution, Run, scroll the results. Playwright needs its ffmpeg build for video (`pnpm exec playwright install ffmpeg`).
+
 # Frontend Architecture
 
 The frontend is built using the latest React ecosystem, focusing on performance, maintainability, and developer experience.
