@@ -95,6 +95,8 @@ ffmpeg -i recordings/<flow>/video.webm -c:v libx264 -pix_fmt yuv420p -crf 20 -mo
 
 Flow 1 (`flow1.record.ts`): landing page, pick Two Sum, scroll description, editorial and submissions, switch language, test cases, type a solution, Run, scroll the results. Playwright needs its ffmpeg build for video (`pnpm exec playwright install ffmpeg`).
 
+Flow 2 (`flow2.record.ts`): flow 1, then Submit, wait for the verdict and scroll through the submission report. Shared steps live in `e2e-record/helpers.ts`.
+
 # Frontend Architecture
 
 The frontend is built using the latest React ecosystem, focusing on performance, maintainability, and developer experience.
