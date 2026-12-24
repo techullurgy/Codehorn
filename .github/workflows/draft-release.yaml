@@ -123,6 +123,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf localhost:3000 >/dev/null && break; sleep 1; done
           pnpm exec playwright install --with-deps chromium ffmpeg
           pnpm run record
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
           mkdir -p "$RUNNER_TEMP/rec"
           for v in recordings/*/video.webm; do
             flow=$(basename "$(dirname "$v")"); flow=${flow%%.record.ts*}
